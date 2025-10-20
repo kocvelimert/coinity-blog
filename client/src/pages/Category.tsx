@@ -4,6 +4,7 @@ import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import CategoryHero from '../components/CategoryHero';
+import PartnersCarousel from '../components/PartnersCarousel';
 
 const Category = () => {
   const { category } = useParams<{ category: string }>();
@@ -88,6 +89,8 @@ const Category = () => {
           </div>
         )}
       </section>
+
+      <PartnersCarousel />
     </div>
   );
 };

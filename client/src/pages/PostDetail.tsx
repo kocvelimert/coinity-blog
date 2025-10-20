@@ -4,6 +4,7 @@ import { Clock, Calendar, User, ArrowLeft } from 'lucide-react';
 import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
+import PartnersCarousel from '../components/PartnersCarousel';
 
 const PostDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -181,6 +182,8 @@ const PostDetail = () => {
           </div>
         </aside>
       </div>
+
+      <PartnersCarousel />
     </div>
   );
 };

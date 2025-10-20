@@ -1,4 +1,5 @@
 import { Target, Users, Zap, Globe } from 'lucide-react';
+import PartnersCarousel from '../components/PartnersCarousel';
 
 const About = () => {
   const values = [
@@ -125,6 +126,8 @@ const About = () => {
           </div>
         </div>
       </div>
+
+      <PartnersCarousel />
     </div>
   );
 };

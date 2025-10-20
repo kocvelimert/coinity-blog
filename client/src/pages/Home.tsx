@@ -6,6 +6,7 @@ import AdSpace from '../components/AdSpace';
 import Newsletter from '../components/Newsletter';
 import HeroSection from '../components/HeroSection';
 import PopularCarousel from '../components/PopularCarousel';
+import PartnersCarousel from '../components/PartnersCarousel';
 
 const Home = () => {
   const [heroPosts, setHeroPosts] = useState<Post[]>([]);
@@ -150,6 +151,8 @@ const Home = () => {
           ))}
         </div>
       </section>
+
+      <PartnersCarousel />
 
       <Newsletter />
     </div>
