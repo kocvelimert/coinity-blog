@@ -6,7 +6,7 @@ interface AdSpaceProps {
 const AdSpace = ({ type, className = '' }: AdSpaceProps) => {
   const dimensions = {
     horizontal: 'h-24 md:h-32',
-    vertical: 'h-96',
+    vertical: 'h-[600px]',
     square: 'h-64'
   };
 

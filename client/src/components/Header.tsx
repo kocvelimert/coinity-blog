@@ -19,10 +19,11 @@ const Header = () => {
 
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center">
+          <Link to="/" className="flex items-center space-x-2">
             <img src="/logo.png" alt="Coinity" className="h-8 w-auto" />
+            <span className="text-2xl font-bold text-gray-900">Coinity</span>
           </Link>
 
           <nav className="hidden md:flex items-center space-x-8">

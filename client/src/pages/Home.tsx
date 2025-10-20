@@ -4,9 +4,11 @@ import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import Newsletter from '../components/Newsletter';
+import HeroSection from '../components/HeroSection';
+import PopularCarousel from '../components/PopularCarousel';
 
 const Home = () => {
-  const [featuredPosts, setFeaturedPosts] = useState<Post[]>([]);
+  const [heroPosts, setHeroPosts] = useState<Post[]>([]);
   const [popularPosts, setPopularPosts] = useState<Post[]>([]);
   const [cryptoPosts, setCryptoPosts] = useState<Post[]>([]);
   const [financePosts, setFinancePosts] = useState<Post[]>([]);
@@ -20,19 +22,19 @@ const Home = () => {
 
   const fetchPosts = async () => {
     try {
-      const { data: featured } = await supabase
+      // Fetch 8 latest posts for hero section
+      const { data: hero } = await supabase
         .from('posts')
         .select('*')
-        .eq('is_featured', true)
         .order('published_at', { ascending: false })
-        .limit(4);
+        .limit(8);
 
       const { data: popular } = await supabase
         .from('posts')
         .select('*')
         .eq('is_popular', true)
         .order('published_at', { ascending: false })
-        .limit(3);
+        .limit(10);
 
       const { data: crypto } = await supabase
         .from('posts')
@@ -62,7 +64,7 @@ const Home = () => {
         .order('published_at', { ascending: false })
         .limit(4);
 
-      setFeaturedPosts(featured || []);
+      setHeroPosts(hero || []);
       setPopularPosts(popular || []);
       setCryptoPosts(crypto || []);
       setFinancePosts(finance || []);
@@ -85,32 +87,13 @@ const Home = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">BREAKING NEWS</h2>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            {featuredPosts[0] && <PostCard post={featuredPosts[0]} featured />}
-          </div>
-
-          <div className="space-y-4">
-            {featuredPosts.slice(1, 4).map((post) => (
-              <PostCard key={post.id} post={post} variant="small" />
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Hero Section with 8 posts */}
+      {heroPosts.length > 0 && <HeroSection posts={heroPosts} />}
 
       <AdSpace type="horizontal" className="mb-12" />
 
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Popular This Week</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {popularPosts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </div>
-      </section>
+      {/* Popular Posts Carousel */}
+      {popularPosts.length > 0 && <PopularCarousel posts={popularPosts} />}
 
       <section className="mb-12">
         <div className="flex items-center justify-between mb-6">
@@ -140,41 +123,33 @@ const Home = () => {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-12">
-        <div className="lg:col-span-3">
-          <section className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">GameFi</h2>
-              <Link to="/category/gamefi" className="text-sm font-medium text-purple-600 hover:text-purple-700">
-                Read More
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {gamefiPosts.slice(0, 3).map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          </section>
-
-          <section className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Tech</h2>
-              <Link to="/category/tech" className="text-sm font-medium text-purple-600 hover:text-purple-700">
-                Read More
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {techPosts.slice(0, 3).map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-            </div>
-          </section>
+      <section className="mb-12">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">GameFi</h2>
+          <Link to="/category/gamefi" className="text-sm font-medium text-purple-600 hover:text-purple-700">
+            Read More
+          </Link>
         </div>
-
-        <div className="lg:col-span-1">
-          <AdSpace type="vertical" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {gamefiPosts.map((post) => (
+            <PostCard key={post.id} post={post} />
+          ))}
         </div>
-      </div>
+      </section>
+
+      <section className="mb-12">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">Tech</h2>
+          <Link to="/category/tech" className="text-sm font-medium text-purple-600 hover:text-purple-700">
+            Read More
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {techPosts.map((post) => (
+            <PostCard key={post.id} post={post} />
+          ))}
+        </div>
+      </section>
 
       <Newsletter />
     </div>

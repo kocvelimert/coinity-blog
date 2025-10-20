@@ -166,8 +166,6 @@ const PostDetail = () => {
 
         <aside className="lg:col-span-1">
           <div className="sticky top-20 space-y-6">
-            <AdSpace type="square" />
-
             {relatedPosts.length > 0 && (
               <div className="bg-gray-50 rounded-xl p-6">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">Related Articles</h3>
@@ -179,7 +177,7 @@ const PostDetail = () => {
               </div>
             )}
 
-            <AdSpace type="square" />
+            <AdSpace type="vertical" />
           </div>
         </aside>
       </div>

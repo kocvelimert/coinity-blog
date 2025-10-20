@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom';
 import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
+import CategoryHero from '../components/CategoryHero';
 
 const Category = () => {
   const { category } = useParams<{ category: string }>();
   const [posts, setPosts] = useState<Post[]>([]);
-  const [featuredPost, setFeaturedPost] = useState<Post | null>(null);
+  const [heroPosts, setHeroPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,10 +29,12 @@ const Category = () => {
         .order('published_at', { ascending: false });
 
       if (data && data.length > 0) {
-        setFeaturedPost(data[0]);
-        setPosts(data.slice(1));
+        // First 5 posts for hero carousel
+        setHeroPosts(data.slice(0, 5));
+        // Remaining posts for main content
+        setPosts(data.slice(5));
       } else {
-        setFeaturedPost(null);
+        setHeroPosts([]);
         setPosts([]);
       }
     } catch (error) {
@@ -53,25 +56,9 @@ const Category = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold text-gray-900 mb-2">{categoryName}</h1>
-        <p className="text-gray-600">
-          Latest news and insights about {categoryName.toLowerCase()}
-        </p>
-      </div>
-
-      {featuredPost && (
-        <section className="mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">BREAKING NEWS</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <PostCard post={featuredPost} featured />
-            </div>
-            <div className="lg:col-span-1">
-              <AdSpace type="square" />
-            </div>
-          </div>
-        </section>
+      {/* Category Hero with Carousel */}
+      {heroPosts.length > 0 && categoryName && (
+        <CategoryHero category={categoryName} posts={heroPosts} />
       )}
 
       <AdSpace type="horizontal" className="mb-12" />
@@ -94,9 +81,8 @@ const Category = () => {
             </div>
 
             <div className="lg:col-span-1">
-              <div className="sticky top-20 space-y-6">
-                <AdSpace type="square" />
-                <AdSpace type="square" />
+              <div className="sticky top-20">
+                <AdSpace type="vertical" />
               </div>
             </div>
           </div>
