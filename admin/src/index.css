@@ -1,0 +1,126 @@
+@import url('https://fonts.googleapis.com/css2?family=Mulish:wght@300;400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-gray-200;
+  }
+  
+  body {
+    @apply bg-gray-50 text-gray-900 font-sans;
+  }
+}
+
+/* TipTap Editor Styles */
+.tiptap {
+  @apply min-h-[400px] p-4 prose prose-lg max-w-none focus:outline-none;
+}
+
+.tiptap > * + * {
+  margin-top: 0.75em;
+}
+
+.tiptap img {
+  @apply max-w-full h-auto rounded-lg;
+}
+
+.tiptap iframe {
+  @apply w-full aspect-video rounded-lg;
+}
+
+.tiptap p {
+  @apply text-gray-700 leading-relaxed;
+}
+
+.tiptap h1 {
+  @apply text-4xl font-bold text-gray-900 mt-6 mb-4;
+}
+
+.tiptap h2 {
+  @apply text-3xl font-bold text-gray-900 mt-5 mb-3;
+}
+
+.tiptap h3 {
+  @apply text-2xl font-bold text-gray-900 mt-4 mb-2;
+}
+
+.tiptap ul,
+.tiptap ol {
+  @apply pl-6 space-y-2;
+}
+
+.tiptap ul {
+  @apply list-disc;
+}
+
+.tiptap ol {
+  @apply list-decimal;
+}
+
+.tiptap blockquote {
+  @apply border-l-4 border-primary-500 pl-4 italic text-gray-700;
+}
+
+.tiptap code {
+  @apply bg-gray-100 px-2 py-1 rounded text-sm font-mono;
+}
+
+.tiptap pre {
+  @apply bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto;
+}
+
+.tiptap pre code {
+  @apply bg-transparent p-0;
+}
+
+.tiptap a {
+  @apply text-primary-600 hover:text-primary-700 underline;
+}
+
+/* Editor Menu Bar Styles */
+.editor-menu {
+  @apply flex flex-wrap gap-2 p-3 bg-white border border-gray-300 rounded-t-lg sticky top-0 z-10;
+}
+
+.menu-button {
+  @apply px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors;
+}
+
+.menu-button.is-active {
+  @apply bg-primary-500 text-white border-primary-600;
+}
+
+.menu-button:disabled {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-gray-100;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-400 rounded;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-500;
+}
+
+/* Loading Spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
