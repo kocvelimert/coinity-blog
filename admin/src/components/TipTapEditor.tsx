@@ -260,3 +260,4 @@ const TipTapEditor = ({ content, onChange }: TipTapEditorProps) => {
 
 export default TipTapEditor;
 
+

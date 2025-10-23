@@ -271,8 +271,6 @@ const FeaturedPostsManagement = () => {
                           <span className="capitalize">{post.category}</span>
                           <span>•</span>
                           <span>{new Date(post.created_at).toLocaleDateString()}</span>
-                          <span>•</span>
-                          <span>{(post.views || 0).toLocaleString()} views</span>
                         </div>
                       </div>
 

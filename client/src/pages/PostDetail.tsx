@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Clock, Calendar, User, ArrowLeft } from 'lucide-react';
+import { Calendar, User, ArrowLeft } from 'lucide-react';
 import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import PartnersCarousel from '../components/PartnersCarousel';
+import BlockRenderer from '../components/BlockRenderer';
 
 const PostDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -25,27 +26,38 @@ const PostDetail = () => {
     try {
       const { data: postData } = await supabase
         .from('posts')
-        .select('*')
+        .select(`
+          *,
+          editor:editor_id (
+            id,
+            name,
+            profile_image_url
+          )
+        `)
         .eq('slug', slug)
+        .eq('status', 'published')
         .maybeSingle();
 
       if (postData) {
-        setPost(postData);
-
-        await supabase
-          .from('posts')
-          .update({ views: (postData.views || 0) + 1 })
-          .eq('id', postData.id);
+        setPost(postData as any);
 
         const { data: related } = await supabase
           .from('posts')
-          .select('*')
+          .select(`
+            *,
+            editor:editor_id (
+              id,
+              name,
+              profile_image_url
+            )
+          `)
+          .eq('status', 'published')
           .eq('category', postData.category)
           .neq('id', postData.id)
           .order('published_at', { ascending: false })
           .limit(3);
 
-        setRelatedPosts(related || []);
+        setRelatedPosts((related as any) || []);
       }
     } catch (error) {
       console.error('Error fetching post:', error);
@@ -111,15 +123,11 @@ const PostDetail = () => {
             <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 pb-6 border-b border-gray-200">
               <div className="flex items-center">
                 <User className="w-4 h-4 mr-2" />
-                <span>{post.author}</span>
+                <span>{post.editor?.name || 'Anonymous'}</span>
               </div>
               <div className="flex items-center">
                 <Calendar className="w-4 h-4 mr-2" />
                 <span>{formattedDate}</span>
-              </div>
-              <div className="flex items-center">
-                <Clock className="w-4 h-4 mr-2" />
-                <span>{post.read_time} min read</span>
               </div>
             </div>
           </div>
@@ -136,29 +144,38 @@ const PostDetail = () => {
 
           <AdSpace type="horizontal" className="mb-8" />
 
-          <div className="prose prose-lg max-w-none">
-            <p className="text-xl text-gray-700 leading-relaxed mb-6 font-medium">
-              {post.excerpt}
-            </p>
-
-            <div className="text-gray-700 leading-relaxed space-y-4">
-              {post.content.split('\n\n').map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-            </div>
-          </div>
+          <BlockRenderer blocks={(() => {
+            try {
+              return typeof post.content === 'string' ? JSON.parse(post.content) : post.content;
+            } catch {
+              // Fallback for old string content
+              return [{
+                id: 'legacy',
+                type: 'paragraph',
+                content: post.content
+              }];
+            }
+          })()} />
 
           <AdSpace type="horizontal" className="my-8" />
 
           <div className="border-t border-gray-200 pt-8 mt-8">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xl">
-                  {post.author.charAt(0)}
-                </div>
+                {post.editor?.profile_image_url ? (
+                  <img
+                    src={post.editor.profile_image_url}
+                    alt={post.editor.name}
+                    className="w-16 h-16 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xl">
+                    {post.editor?.name?.charAt(0) || 'A'}
+                  </div>
+                )}
                 <div>
-                  <p className="font-semibold text-gray-900">{post.author}</p>
-                  <p className="text-sm text-gray-600">Author</p>
+                  <p className="font-semibold text-gray-900">{post.editor?.name || 'Anonymous'}</p>
+                  <p className="text-sm text-gray-600">Editor</p>
                 </div>
               </div>
             </div>

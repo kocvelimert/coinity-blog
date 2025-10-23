@@ -19,9 +19,7 @@ export interface Post {
   image_url: string;
   category: string;
   tags: string[];
-  author: string;
-  editor_id?: string;
-  views: number;
+  editor_id: string;
   status: 'draft' | 'published';
   created_at: string;
   updated_at: string;
@@ -70,4 +68,5 @@ export interface FeaturedPostsConfig {
   max_posts: number;
   updated_at: string;
 }
+
 

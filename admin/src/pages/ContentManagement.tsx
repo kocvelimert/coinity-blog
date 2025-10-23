@@ -4,7 +4,6 @@ import { supabase, Post } from '../lib/supabase';
 import {
   Plus,
   Search,
-  Eye,
   Edit,
   Trash2,
   Filter,
@@ -18,7 +17,7 @@ const ContentManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'date' | 'title' | 'views'>('date');
+  const [sortBy, setSortBy] = useState<'date' | 'title'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const categories = ['Crypto', 'Finance', 'GameFi', 'Tech'];
@@ -35,7 +34,13 @@ const ContentManagement = () => {
     try {
       const { data, error } = await supabase
         .from('posts')
-        .select('*')
+        .select(`
+          *,
+          editors:editor_id (
+            id,
+            name
+          )
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -54,8 +59,7 @@ const ContentManagement = () => {
     if (searchTerm) {
       filtered = filtered.filter(
         (post) =>
-          post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          post.author.toLowerCase().includes(searchTerm.toLowerCase())
+          post.title.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -76,8 +80,6 @@ const ContentManagement = () => {
         comparison = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       } else if (sortBy === 'title') {
         comparison = a.title.localeCompare(b.title);
-      } else if (sortBy === 'views') {
-        comparison = a.views - b.views;
       }
       return sortOrder === 'asc' ? comparison : -comparison;
     });
@@ -182,7 +184,6 @@ const ContentManagement = () => {
             >
               <option value="date">Date</option>
               <option value="title">Title</option>
-              <option value="views">Views</option>
             </select>
             <button
               onClick={toggleSort}
@@ -204,16 +205,13 @@ const ContentManagement = () => {
                   Title
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Author
+                  Editor
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Category
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Views
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Date
@@ -226,7 +224,7 @@ const ContentManagement = () => {
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredPosts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                  <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
                     No articles found
                   </td>
                 </tr>
@@ -248,27 +246,40 @@ const ContentManagement = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {post.author}
+                      {(post as any).editors?.name || 'Unknown'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {post.category}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      <button
+                        onClick={async (e) => {
+                          e.preventDefault();
+                          const newStatus = post.status === 'published' ? 'draft' : 'published';
+                          try {
+                            const { error } = await supabase
+                              .from('posts')
+                              .update({ status: newStatus })
+                              .eq('id', post.id);
+                            if (error) throw error;
+                            
+                            // Update local state instead of refetching
+                            setPosts(posts.map(p => 
+                              p.id === post.id ? { ...p, status: newStatus } : p
+                            ));
+                          } catch (error) {
+                            console.error('Error updating status:', error);
+                            alert('Failed to update status');
+                          }
+                        }}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                           post.status === 'published'
-                            ? 'bg-green-100 text-green-700'
-                            : 'bg-yellow-100 text-yellow-700'
+                            ? 'bg-green-100 text-green-700 hover:bg-green-200'
+                            : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
                         }`}
                       >
                         {post.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <div className="flex items-center">
-                        <Eye className="w-4 h-4 mr-1 text-gray-400" />
-                        {(post.views || 0).toLocaleString()}
-                      </div>
+                      </button>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {new Date(post.created_at).toLocaleDateString()}

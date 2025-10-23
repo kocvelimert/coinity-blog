@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, Editor } from '../lib/supabase';
+import ImageUpload from '../components/ImageUpload';
 import { Plus, Edit, Trash2, Save, X, User } from 'lucide-react';
 
 const EditorManagement = () => {
@@ -237,31 +238,14 @@ const EditorModal = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Profile Image URL
-            </label>
-            <input
-              type="url"
+            <ImageUpload
               value={formData.profile_image_url}
-              onChange={(e) =>
-                setFormData({ ...formData, profile_image_url: e.target.value })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="https://example.com/image.jpg"
+              onChange={(url) => setFormData({ ...formData, profile_image_url: url })}
+              bucket="editor-profiles"
+              label="Profile Image"
+              maxSizeMB={2}
+              aspectRatio="1/1"
             />
-            {formData.profile_image_url && (
-              <div className="mt-3 flex justify-center">
-                <img
-                  src={formData.profile_image_url}
-                  alt="Preview"
-                  className="w-24 h-24 rounded-full object-cover"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = 'none';
-                  }}
-                />
-              </div>
-            )}
           </div>
 
           <div>
@@ -310,4 +294,5 @@ const EditorModal = ({
 };
 
 export default EditorManagement;
+
 

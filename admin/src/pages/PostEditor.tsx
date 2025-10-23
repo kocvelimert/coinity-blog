@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase, Editor } from '../lib/supabase';
-import TipTapEditor from '../components/TipTapEditor';
-import { Save, ArrowLeft, Upload, X } from 'lucide-react';
+import BlockEditor, { Block } from '../components/BlockEditor';
+import ImageUpload from '../components/ImageUpload';
+import { Save, ArrowLeft, X } from 'lucide-react';
 
 const PostEditor = () => {
   const { id } = useParams();
@@ -17,14 +18,14 @@ const PostEditor = () => {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [excerpt, setExcerpt] = useState('');
-  const [content, setContent] = useState('');
+  const [blocks, setBlocks] = useState<Block[]>([]);
   const [thumbnail, setThumbnail] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
-  const [author, setAuthor] = useState('');
   const [editorId, setEditorId] = useState('');
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [manualSlugEdit, setManualSlugEdit] = useState(false);
 
   const availableCategories = ['Crypto', 'Finance', 'GameFi', 'Tech'];
 
@@ -36,15 +37,15 @@ const PostEditor = () => {
   }, [id]);
 
   useEffect(() => {
-    // Auto-generate slug from title
-    if (!isEditMode || !slug) {
+    // Auto-generate slug from title (unless user manually edited slug)
+    if (!manualSlugEdit && title) {
       const generatedSlug = title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '');
       setSlug(generatedSlug);
     }
-  }, [title]);
+  }, [title, manualSlugEdit]);
 
   const fetchEditors = async () => {
     try {
@@ -75,11 +76,29 @@ const PostEditor = () => {
         setTitle(data.title);
         setSlug(data.slug);
         setExcerpt(data.excerpt);
-        setContent(data.content);
+        
+        // Parse content as blocks or create default paragraph block from old content
+        try {
+          const parsedBlocks = typeof data.content === 'string' 
+            ? JSON.parse(data.content)
+            : data.content;
+          setBlocks(Array.isArray(parsedBlocks) ? parsedBlocks : []);
+        } catch {
+          // If it's old string content, convert to a paragraph block
+          if (data.content) {
+            setBlocks([{
+              id: `block-${Date.now()}`,
+              type: 'paragraph',
+              content: data.content
+            }]);
+          } else {
+            setBlocks([]);
+          }
+        }
+        
         setThumbnail(data.image_url);
         setCategories(Array.isArray(data.category) ? data.category : [data.category]);
         setTags(data.tags || []);
-        setAuthor(data.author);
         setEditorId(data.editor_id || '');
         setStatus(data.status);
       }
@@ -117,6 +136,27 @@ const PostEditor = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validation
+    if (!title.trim()) {
+      alert('Please enter a title');
+      return;
+    }
+
+    if (!slug.trim()) {
+      alert('Please enter a slug');
+      return;
+    }
+
+    if (!excerpt.trim()) {
+      alert('Please enter an excerpt');
+      return;
+    }
+
+    if (blocks.length === 0) {
+      alert('Please add at least one content block');
+      return;
+    }
+
     if (categories.length === 0) {
       alert('Please select at least one category');
       return;
@@ -127,6 +167,11 @@ const PostEditor = () => {
       return;
     }
 
+    if (!editorId) {
+      alert('Please select an editor');
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -134,12 +179,11 @@ const PostEditor = () => {
         title,
         slug,
         excerpt,
-        content,
+        content: JSON.stringify(blocks), // Store blocks as JSON
         image_url: thumbnail,
         category: categories[0], // Primary category
         tags,
-        author: author || 'Admin',
-        editor_id: editorId || null,
+        editor_id: editorId,
         status,
         updated_at: new Date().toISOString(),
       };
@@ -154,8 +198,8 @@ const PostEditor = () => {
       } else {
         const { error } = await supabase.from('posts').insert({
           ...postData,
-          views: 0,
           created_at: new Date().toISOString(),
+          published_at: new Date().toISOString(),
         });
 
         if (error) throw error;
@@ -163,9 +207,10 @@ const PostEditor = () => {
 
       alert(`Post ${isEditMode ? 'updated' : 'created'} successfully!`);
       navigate('/dashboard/posts');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving post:', error);
-      alert('Failed to save post');
+      const errorMessage = error?.message || 'Failed to save post';
+      alert(`Failed to save post: ${errorMessage}`);
     } finally {
       setSaving(false);
     }
@@ -223,18 +268,30 @@ const PostEditor = () => {
             {/* Slug */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Slug (URL)
+                Slug (URL) {!manualSlugEdit && <span className="text-xs text-gray-500">(Auto-generated)</span>}
               </label>
               <input
                 type="text"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
+                onChange={(e) => {
+                  setSlug(e.target.value);
+                  setManualSlugEdit(true);
+                }}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="article-url-slug"
                 required
               />
               <p className="text-sm text-gray-500 mt-2">
                 URL: /post/{slug || 'your-slug-here'}
+                {manualSlugEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setManualSlugEdit(false)}
+                    className="ml-3 text-xs text-primary-600 hover:text-primary-700 underline"
+                  >
+                    Reset to auto-generate
+                  </button>
+                )}
               </p>
             </div>
 
@@ -258,14 +315,14 @@ const PostEditor = () => {
               <label className="block text-sm font-medium text-gray-700 mb-4">
                 Content *
               </label>
-              <TipTapEditor content={content} onChange={setContent} />
+              <BlockEditor blocks={blocks} onChange={setBlocks} />
             </div>
           </div>
 
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             {/* Publish Settings */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Publish Settings</h3>
 
               {/* Status */}
@@ -283,29 +340,16 @@ const PostEditor = () => {
                 </select>
               </div>
 
-              {/* Author */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Author Name
-                </label>
-                <input
-                  type="text"
-                  value={author}
-                  onChange={(e) => setAuthor(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Enter author name"
-                />
-              </div>
-
               {/* Editor */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Editor
+                  Editor *
                 </label>
                 <select
                   value={editorId}
                   onChange={(e) => setEditorId(e.target.value)}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  required
                 >
                   <option value="">Select Editor</option>
                   {editors.map((editor) => (
@@ -338,23 +382,13 @@ const PostEditor = () => {
 
             {/* Thumbnail */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Thumbnail Image *
-              </label>
-              <input
-                type="url"
+              <ImageUpload
                 value={thumbnail}
-                onChange={(e) => setThumbnail(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent mb-3"
-                placeholder="Enter image URL"
+                onChange={setThumbnail}
+                bucket="post-thumbnails"
+                label="Thumbnail Image *"
+                maxSizeMB={5}
               />
-              {thumbnail && (
-                <img
-                  src={thumbnail}
-                  alt="Thumbnail preview"
-                  className="w-full h-48 object-cover rounded-lg"
-                />
-              )}
             </div>
 
             {/* Categories */}
@@ -430,4 +464,5 @@ const PostEditor = () => {
 };
 
 export default PostEditor;
+
 

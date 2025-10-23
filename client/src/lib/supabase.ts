@@ -12,10 +12,13 @@ export interface Post {
   excerpt: string;
   content: string;
   category: string;
-  author: string;
+  editor_id: string;
+  editor?: {
+    id: string;
+    name: string;
+    profile_image_url?: string;
+  };
   image_url?: string;
-  read_time?: number;
-  views?: number;
   is_featured?: boolean;
   is_popular?: boolean;
   published_at: string;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, Ad, Partner } from '../lib/supabase';
+import ImageUpload from '../components/ImageUpload';
 import {
   Plus,
   Edit,
@@ -592,17 +593,12 @@ const PartnerModal = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Logo URL *
-            </label>
-            <input
-              type="url"
+            <ImageUpload
               value={formData.logo_url}
-              onChange={(e) =>
-                setFormData({ ...formData, logo_url: e.target.value })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              required
+              onChange={(url) => setFormData({ ...formData, logo_url: url })}
+              bucket="partner-logos"
+              label="Partner Logo *"
+              maxSizeMB={2}
             />
           </div>
 
@@ -678,4 +674,5 @@ const PartnerModal = ({
 };
 
 export default AdManagement;
+
 

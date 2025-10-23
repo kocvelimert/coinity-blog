@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Clock } from 'lucide-react';
 import { Post } from '../lib/supabase';
 
 interface PostCardProps {
@@ -22,13 +21,8 @@ const PostCard = ({ post, featured = false, variant = 'default' }: PostCardProps
           <h3 className="text-sm font-semibold text-gray-900 group-hover:text-purple-600 transition-colors line-clamp-2 leading-snug">
             {post.title}
           </h3>
-          <div className="flex items-center text-xs text-gray-500 space-x-2">
+          <div className="flex items-center text-xs text-gray-500">
             <span>{formattedDate}</span>
-            <span>•</span>
-            <span className="flex items-center">
-              <Clock className="w-3 h-3 mr-1" />
-              {post.read_time} min
-            </span>
           </div>
         </article>
       </Link>
@@ -53,7 +47,7 @@ const PostCard = ({ post, featured = false, variant = 'default' }: PostCardProps
               {post.title}
             </h3>
             <div className="flex items-center text-xs text-gray-500 space-x-2">
-              <span>{post.author}</span>
+              <span>{post.editor?.name || 'Anonymous'}</span>
               <span>•</span>
               <span>{formattedDate}</span>
             </div>
@@ -92,14 +86,9 @@ const PostCard = ({ post, featured = false, variant = 'default' }: PostCardProps
           </p>
 
           <div className="flex items-center text-xs text-gray-500 space-x-2">
-            <span>{post.author}</span>
+            <span>{post.editor?.name || 'Anonymous'}</span>
             <span>•</span>
             <span>{formattedDate}</span>
-            <span>•</span>
-            <span className="flex items-center">
-              <Clock className="w-3 h-3 mr-1" />
-              {post.read_time} min
-            </span>
           </div>
         </div>
       </article>

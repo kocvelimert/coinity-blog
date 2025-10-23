@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase, Post } from '../lib/supabase';
-import { FileText, Eye, TrendingUp, Clock } from 'lucide-react';
+import { FileText, TrendingUp, Clock } from 'lucide-react';
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
     totalPosts: 0,
     publishedPosts: 0,
     draftPosts: 0,
-    totalViews: 0,
   });
   const [recentPosts, setRecentPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,13 +29,11 @@ const Dashboard = () => {
       // Calculate stats
       const published = posts?.filter((p) => p.status === 'published').length || 0;
       const draft = posts?.filter((p) => p.status === 'draft').length || 0;
-      const totalViews = posts?.reduce((sum, p) => sum + (p.views || 0), 0) || 0;
 
       setStats({
         totalPosts: posts?.length || 0,
         publishedPosts: published,
         draftPosts: draft,
-        totalViews,
       });
 
       // Get recent posts (last 5)
@@ -67,12 +64,6 @@ const Dashboard = () => {
       icon: Clock,
       color: 'bg-yellow-500',
     },
-    {
-      title: 'Total Views',
-      value: stats.totalViews.toLocaleString(),
-      icon: Eye,
-      color: 'bg-purple-500',
-    },
   ];
 
   if (loading) {
@@ -92,7 +83,7 @@ const Dashboard = () => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -143,11 +134,6 @@ const Dashboard = () => {
                     <span className="capitalize">{post.category}</span>
                     <span>•</span>
                     <span>{new Date(post.created_at).toLocaleDateString()}</span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Eye className="w-4 h-4" />
-                      {(post.views || 0).toLocaleString()}
-                    </span>
                   </div>
                 </div>
                 <span

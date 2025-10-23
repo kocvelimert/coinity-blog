@@ -25,15 +25,23 @@ const Category = () => {
 
       const { data } = await supabase
         .from('posts')
-        .select('*')
+        .select(`
+          *,
+          editor:editor_id (
+            id,
+            name,
+            profile_image_url
+          )
+        `)
+        .eq('status', 'published')
         .eq('category', categoryName)
         .order('published_at', { ascending: false });
 
       if (data && data.length > 0) {
         // First 5 posts for hero carousel
-        setHeroPosts(data.slice(0, 5));
+        setHeroPosts((data as any).slice(0, 5));
         // Remaining posts for main content
-        setPosts(data.slice(5));
+        setPosts((data as any).slice(5));
       } else {
         setHeroPosts([]);
         setPosts([]);
