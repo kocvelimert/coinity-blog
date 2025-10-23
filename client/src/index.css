@@ -12,7 +12,7 @@
 
   /* Paragraphs - Bigger font size (21px) */
   .post-content p {
-    font-size: 1.100rem !important; /* 21px - 3px bigger than default 18px */
+    font-size: 1.150rem !important; /* 21px - 3px bigger than default 18px */
     line-height: 1.75 !important;
     color: #374151 !important;
     margin-bottom: 1.5rem !important;
