@@ -20,7 +20,7 @@ const PostEditor = () => {
   const [excerpt, setExcerpt] = useState('');
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [thumbnail, setThumbnail] = useState('');
-  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [editorId, setEditorId] = useState('');
@@ -97,7 +97,7 @@ const PostEditor = () => {
         }
         
         setThumbnail(data.image_url);
-        setCategories(Array.isArray(data.category) ? data.category : [data.category]);
+        setCategory(data.category || '');
         setTags(data.tags || []);
         setEditorId(data.editor_id || '');
         setStatus(data.status);
@@ -110,17 +110,6 @@ const PostEditor = () => {
     }
   };
 
-  const handleCategoryToggle = (category: string) => {
-    if (categories.includes(category)) {
-      setCategories(categories.filter((c) => c !== category));
-    } else {
-      if (categories.length < 2) {
-        setCategories([...categories, category]);
-      } else {
-        alert('You can select maximum 2 categories');
-      }
-    }
-  };
 
   const handleAddTag = () => {
     if (tagInput.trim() && !tags.includes(tagInput.trim())) {
@@ -157,8 +146,8 @@ const PostEditor = () => {
       return;
     }
 
-    if (categories.length === 0) {
-      alert('Please select at least one category');
+    if (!category) {
+      alert('Please select a category');
       return;
     }
 
@@ -181,7 +170,7 @@ const PostEditor = () => {
         excerpt,
         content: JSON.stringify(blocks), // Store blocks as JSON
         image_url: thumbnail,
-        category: categories[0], // Primary category
+        category,
         tags,
         editor_id: editorId,
         status,
@@ -394,16 +383,18 @@ const PostEditor = () => {
             {/* Categories */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <label className="block text-sm font-medium text-gray-700 mb-3">
-                Categories * (Select 1-2)
+                Category *
               </label>
               <div className="space-y-2">
                 {availableCategories.map((cat) => (
-                  <label key={cat} className="flex items-center">
+                  <label key={cat} className="flex items-center cursor-pointer">
                     <input
-                      type="checkbox"
-                      checked={categories.includes(cat)}
-                      onChange={() => handleCategoryToggle(cat)}
-                      className="mr-3 w-5 h-5 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                      type="radio"
+                      name="category"
+                      value={cat}
+                      checked={category === cat}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="mr-3 w-5 h-5 text-primary-600 border-gray-300 focus:ring-primary-500"
                     />
                     <span className="text-gray-700">{cat}</span>
                   </label>
