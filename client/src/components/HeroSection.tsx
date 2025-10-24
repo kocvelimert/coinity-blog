@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Post } from '../lib/supabase';
 
 interface HeroSectionProps {
@@ -66,9 +66,6 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
       setMobileIndex(0);
     }
   };
-
-  const canMobileLeft = true; // Always enabled for infinite loop
-  const canMobileRight = true; // Always enabled for infinite loop
 
   // Touch handlers for mobile swipe
   const [touchStart, setTouchStart] = useState(0);
@@ -188,18 +185,9 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
 
                 {/* Meta Information */}
                 <div className="flex items-center text-xs text-gray-300 space-x-2">
-                  <span className="font-medium">{currentMobilePost.author}</span>
+                  <span className="font-medium">{currentMobilePost.editor?.name || 'Anonymous'}</span>
                   <span>•</span>
                   <span>{formatDate(currentMobilePost.published_at)}</span>
-                  {currentMobilePost.read_time && (
-                    <>
-                      <span>•</span>
-                      <span className="flex items-center">
-                        <Clock className="w-3 h-3 mr-1" />
-                        {currentMobilePost.read_time} min
-                      </span>
-                    </>
-                  )}
                 </div>
               </div>
             </article>
@@ -257,18 +245,9 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
 
                 {/* Meta Information */}
                 <div className="flex items-center text-sm text-gray-300 space-x-3">
-                  <span className="font-medium">{mainPost.author}</span>
+                  <span className="font-medium">{mainPost.editor?.name || 'Anonymous'}</span>
                   <span>•</span>
                   <span>{formatDate(mainPost.published_at)}</span>
-                  {mainPost.read_time && (
-                    <>
-                      <span>•</span>
-                      <span className="flex items-center">
-                        <Clock className="w-4 h-4 mr-1" />
-                        {mainPost.read_time} min read
-                      </span>
-                    </>
-                  )}
                 </div>
               </div>
             </article>
@@ -317,15 +296,20 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
                     </div>
 
                     {/* Content */}
-                    <div className="flex-1 p-4 flex flex-col justify-between">
+                    <div className="flex-1 py-3 px-4 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-sm font-bold text-gray-900 group-hover:text-purple-600 transition-colors line-clamp-2 leading-snug mb-2">
+                        {/* Category Badge */}
+                        <span className="inline-block px-2 py-0.5 text-xs font-semibold text-purple-600 bg-purple-100 rounded uppercase tracking-wide mb-1.5">
+                          {post.category}
+                        </span>
+                        
+                        <h3 className="text-sm font-bold text-gray-900 group-hover:text-purple-600 transition-colors line-clamp-3 leading-snug mb-2">
                           {post.title}
                         </h3>
                       </div>
                       
                       <div className="flex items-center text-xs text-gray-500 space-x-2">
-                        <span className="font-medium">{post.author}</span>
+                        <span className="font-medium">{post.editor?.name || 'Anonymous'}</span>
                         <span>•</span>
                         <span>{formatDate(post.published_at)}</span>
                       </div>

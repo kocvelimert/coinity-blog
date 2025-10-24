@@ -9,7 +9,6 @@ const Header = () => {
   const isActive = (path: string) => location.pathname === path;
 
   const navLinks = [
-    { name: 'NEWS', path: '/' },
     { name: 'CRYPTO', path: '/category/crypto' },
     { name: 'FINANCE', path: '/category/finance' },
     { name: 'GAMEFI', path: '/category/gamefi' },

@@ -21,7 +21,13 @@ const Category = () => {
 
     setLoading(true);
     try {
-      const categoryName = category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+      // Handle GameFi special case, otherwise capitalize first letter
+      let categoryName;
+      if (category.toLowerCase() === 'gamefi') {
+        categoryName = 'GameFi';
+      } else {
+        categoryName = category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+      }
 
       const { data } = await supabase
         .from('posts')
@@ -40,8 +46,8 @@ const Category = () => {
       if (data && data.length > 0) {
         // First 5 posts for hero carousel
         setHeroPosts((data as any).slice(0, 5));
-        // Remaining posts for main content
-        setPosts((data as any).slice(5));
+        // All posts for main content section
+        setPosts((data as any));
       } else {
         setHeroPosts([]);
         setPosts([]);
@@ -61,7 +67,13 @@ const Category = () => {
     );
   }
 
-  const categoryName = category?.charAt(0).toUpperCase() + category?.slice(1).toLowerCase();
+  // Handle GameFi special case for display, otherwise capitalize first letter
+  let categoryName;
+  if (category?.toLowerCase() === 'gamefi') {
+    categoryName = 'GameFi';
+  } else {
+    categoryName = category?.charAt(0).toUpperCase() + category?.slice(1).toLowerCase();
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
