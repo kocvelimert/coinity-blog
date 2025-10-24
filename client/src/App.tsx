@@ -6,6 +6,7 @@ import Category from './pages/Category';
 import PostDetail from './pages/PostDetail';
 import Search from './pages/Search';
 import About from './pages/About';
+import Tag from './pages/Tag';
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/category/:category" element={<Category />} />
+            <Route path="/tag/:tag" element={<Tag />} />
             <Route path="/post/:slug" element={<PostDetail />} />
             <Route path="/search" element={<Search />} />
             <Route path="/about" element={<About />} />

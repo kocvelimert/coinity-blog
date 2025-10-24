@@ -12,6 +12,7 @@ export interface Post {
   excerpt: string;
   content: string;
   category: string;
+  tags?: string[];
   editor_id: string;
   editor?: {
     id: string;
