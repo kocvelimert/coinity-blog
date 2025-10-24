@@ -23,54 +23,69 @@ const Home = () => {
 
   const fetchPosts = async () => {
     try {
-      // Fetch 8 latest posts for hero section
+      const selectQuery = `
+        *,
+        editor:editor_id (
+          id,
+          name,
+          profile_image_url
+        )
+      `;
+
+      // Fetch 8 latest published posts for hero section
       const { data: hero } = await supabase
         .from('posts')
-        .select('*')
+        .select(selectQuery)
+        .eq('status', 'published')
         .order('published_at', { ascending: false })
         .limit(8);
 
       const { data: popular } = await supabase
         .from('posts')
-        .select('*')
+        .select(selectQuery)
+        .eq('status', 'published')
         .eq('is_popular', true)
         .order('published_at', { ascending: false })
         .limit(10);
 
       const { data: crypto } = await supabase
         .from('posts')
-        .select('*')
+        .select(selectQuery)
+        .eq('status', 'published')
         .eq('category', 'Crypto')
         .order('published_at', { ascending: false })
         .limit(4);
 
       const { data: finance } = await supabase
         .from('posts')
-        .select('*')
+        .select(selectQuery)
+        .eq('status', 'published')
         .eq('category', 'Finance')
         .order('published_at', { ascending: false })
         .limit(4);
 
       const { data: gamefi } = await supabase
         .from('posts')
-        .select('*')
+        .select(selectQuery)
+        .eq('status', 'published')
         .eq('category', 'GameFi')
         .order('published_at', { ascending: false })
         .limit(4);
 
       const { data: tech } = await supabase
         .from('posts')
-        .select('*')
+        .select(selectQuery)
+        .eq('status', 'published')
         .eq('category', 'Tech')
         .order('published_at', { ascending: false })
         .limit(4);
 
-      setHeroPosts(hero || []);
-      setPopularPosts(popular || []);
-      setCryptoPosts(crypto || []);
-      setFinancePosts(finance || []);
-      setGamefiPosts(gamefi || []);
-      setTechPosts(tech || []);
+      setHeroPosts((hero as any) || []);
+      setPopularPosts((popular as any) || []);
+      setCryptoPosts((crypto as any) || []);
+      setFinancePosts((finance as any) || []);
+      setGamefiPosts((gamefi as any) || []);
+      setTechPosts((tech as any) || []);
     } catch (error) {
       console.error('Error fetching posts:', error);
     } finally {

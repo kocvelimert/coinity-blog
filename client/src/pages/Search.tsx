@@ -30,11 +30,19 @@ const Search = () => {
     try {
       const { data } = await supabase
         .from('posts')
-        .select('*')
+        .select(`
+          *,
+          editor:editor_id (
+            id,
+            name,
+            profile_image_url
+          )
+        `)
+        .eq('status', 'published')
         .or(`title.ilike.%${query}%,excerpt.ilike.%${query}%,content.ilike.%${query}%`)
         .order('published_at', { ascending: false });
 
-      setResults(data || []);
+      setResults((data as any) || []);
     } catch (error) {
       console.error('Error searching posts:', error);
       setResults([]);
