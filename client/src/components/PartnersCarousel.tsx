@@ -6,7 +6,6 @@ interface Partner {
   name: string;
   logo_url: string;
   website_url: string | null;
-  display_order: number;
 }
 
 const PartnersCarousel = () => {
@@ -23,7 +22,7 @@ const PartnersCarousel = () => {
         .from('partners')
         .select('*')
         .eq('is_active', true)
-        .order('display_order', { ascending: true });
+        .order('name', { ascending: true });
 
       if (error) throw error;
 
@@ -72,7 +71,7 @@ const PartnersCarousel = () => {
                       <img
                         src={partner.logo_url}
                         alt={partner.name}
-                        className="max-w-full max-h-full object-contain filter grayscale group-hover:grayscale-0 transition-all duration-300"
+                        className="max-w-full max-h-full object-contain transition-all duration-300"
                         onError={(e) => {
                           const target = e.target as HTMLImageElement;
                           target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTkyIiBoZWlnaHQ9IjExMiIgdmlld0JveD0iMCAwIDE5MiAxMTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjE5MiIgaGVpZ2h0PSIxMTIiIGZpbGw9IiNFNUU3RUIiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzlDQTNCMCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTgiPkxvZ288L3RleHQ+PC9zdmc+';

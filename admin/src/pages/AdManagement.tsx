@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import { supabase, Ad, Partner } from '../lib/supabase';
 import ImageUpload from '../components/ImageUpload';
-import {
-  Plus,
-  Edit,
-  Trash2,
-  Save,
-  X,
-  ImageIcon,
-  ExternalLink,
-} from 'lucide-react';
+import { Plus, Edit, Trash2, Save, X, ExternalLink, Image as ImageIcon } from 'lucide-react';
+
+// Ad dimensions for each slot type
+const AD_DIMENSIONS = {
+  primary_horizontal: { width: 728, height: 90, label: 'Primary Horizontal Ad' },
+  secondary_horizontal: { width: 728, height: 90, label: 'Secondary Horizontal Ad' },
+  vertical: { width: 300, height: 600, label: 'Vertical Sidebar Ad' },
+};
 
 const AdManagement = () => {
   const [ads, setAds] = useState<Ad[]>([]);
@@ -27,11 +26,14 @@ const AdManagement = () => {
   const fetchData = async () => {
     try {
       const [adsResult, partnersResult] = await Promise.all([
-        supabase.from('ads').select('*').order('page_type', { ascending: true }),
+        supabase
+          .from('ad_spaces')
+          .select('*')
+          .order('slot_type', { ascending: true }),
         supabase
           .from('partners')
           .select('*')
-          .order('display_order', { ascending: true }),
+          .order('created_at', { ascending: true }),
       ]);
 
       if (adsResult.error) throw adsResult.error;
@@ -48,38 +50,32 @@ const AdManagement = () => {
 
   const handleSaveAd = async (adData: Partial<Ad>) => {
     try {
-      if (editingAd?.id) {
-        const { error } = await supabase
-          .from('ads')
-          .update({ ...adData, updated_at: new Date().toISOString() })
-          .eq('id', editingAd.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('ads').insert({
-          ...adData,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        });
-        if (error) throw error;
+      if (!editingAd?.id) {
+        alert('No ad selected');
+        return;
       }
+
+      const updateData = {
+        name: adData.name,
+        image_url: adData.image_url,
+        link_url: adData.link_url || null,
+        is_active: adData.is_active,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase
+        .from('ad_spaces')
+        .update(updateData)
+        .eq('id', editingAd.id);
+
+      if (error) throw error;
+
       fetchData();
       setShowAdModal(false);
       setEditingAd(null);
     } catch (error) {
       console.error('Error saving ad:', error);
       alert('Failed to save ad');
-    }
-  };
-
-  const handleDeleteAd = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this ad?')) return;
-    try {
-      const { error } = await supabase.from('ads').delete().eq('id', id);
-      if (error) throw error;
-      fetchData();
-    } catch (error) {
-      console.error('Error deleting ad:', error);
-      alert('Failed to delete ad');
     }
   };
 
@@ -92,13 +88,8 @@ const AdManagement = () => {
           .eq('id', editingPartner.id);
         if (error) throw error;
       } else {
-        const maxOrder =
-          partners.length > 0
-            ? Math.max(...partners.map((p) => p.display_order))
-            : 0;
         const { error } = await supabase.from('partners').insert({
           ...partnerData,
-          display_order: maxOrder + 1,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         });
@@ -133,12 +124,6 @@ const AdManagement = () => {
     );
   }
 
-  const groupedAds = ads.reduce((acc, ad) => {
-    if (!acc[ad.page_type]) acc[ad.page_type] = [];
-    acc[ad.page_type].push(ad);
-    return acc;
-  }, {} as Record<string, Ad[]>);
-
   return (
     <div className="max-w-7xl mx-auto">
       {/* Header */}
@@ -147,94 +132,107 @@ const AdManagement = () => {
         <p className="text-gray-600 mt-1">Manage advertisements and partner carousel</p>
       </div>
 
-      {/* Ad Spaces Section */}
+      {/* Ad Spaces Section - 3 Fixed Slots */}
       <div className="mb-12">
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6">
           <h2 className="text-2xl font-bold text-gray-900">Ad Spaces</h2>
-          <button
-            onClick={() => {
-              setEditingAd(null);
-              setShowAdModal(true);
-            }}
-            className="flex items-center px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
-          >
-            <Plus className="w-5 h-5 mr-2" />
-            Add New Ad
-          </button>
+          <p className="text-sm text-gray-600 mt-1">
+            Manage the 3 ad spaces displayed across all pages
+          </p>
         </div>
 
-        <div className="space-y-6">
-          {Object.entries(groupedAds).map(([pageType, pageAds]) => (
-            <div key={pageType} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 capitalize">
-                {pageType} Page
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {pageAds.map((ad) => (
-                  <div
-                    key={ad.id}
-                    className="border border-gray-300 rounded-lg p-4 hover:shadow-md transition-shadow"
-                  >
-                    <div className="aspect-video bg-gray-100 rounded-lg mb-3 overflow-hidden">
-                      {ad.image_url ? (
-                        <img
-                          src={ad.image_url}
-                          alt={ad.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <ImageIcon className="w-12 h-12 text-gray-400" />
-                        </div>
-                      )}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {ads.map((ad) => {
+            const dimensions = AD_DIMENSIONS[ad.slot_type];
+            return (
+              <div
+                key={ad.id}
+                className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
+              >
+                {/* Ad Preview */}
+                <div
+                  className="bg-gray-100 rounded-lg mb-4 overflow-hidden flex items-center justify-center"
+                  style={{
+                    height: ad.slot_type === 'vertical' ? '300px' : '120px',
+                  }}
+                >
+                  {ad.image_url ? (
+                    <img
+                      src={ad.image_url}
+                      alt={ad.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-center p-4">
+                      <ImageIcon className="w-12 h-12 text-gray-400 mx-auto mb-2" />
+                      <p className="text-sm text-gray-500">No ad image</p>
                     </div>
-                    <h4 className="font-semibold text-gray-900 mb-2">{ad.name}</h4>
-                    <div className="text-sm text-gray-600 space-y-1 mb-3">
-                      <p>Position: {ad.position}</p>
-                      <p>
-                        Size: {ad.width || 'Auto'} × {ad.height || 'Auto'}
-                      </p>
-                      <p>
-                        Status:{' '}
-                        <span
-                          className={
-                            ad.is_active ? 'text-green-600' : 'text-red-600'
-                          }
+                  )}
+                </div>
+
+                {/* Ad Info */}
+                <div className="mb-4">
+                  <h3 className="font-bold text-lg text-gray-900 mb-2">
+                    {dimensions.label}
+                  </h3>
+                  <div className="space-y-1 text-sm">
+                    <p className="text-gray-600">
+                      <span className="font-medium">Dimensions:</span>{' '}
+                      {dimensions.width} × {dimensions.height}px
+                    </p>
+                    <p className="text-gray-600">
+                      <span className="font-medium">Name:</span> {ad.name || 'Not set'}
+                    </p>
+                    {ad.link_url && (
+                      <p className="text-gray-600 flex items-center gap-1">
+                        <span className="font-medium">Link:</span>
+                        <a
+                          href={ad.link_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary-600 hover:underline flex items-center gap-1"
                         >
-                          {ad.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                          URL <ExternalLink className="w-3 h-3" />
+                        </a>
                       </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          setEditingAd(ad);
-                          setShowAdModal(true);
-                        }}
-                        className="flex-1 flex items-center justify-center px-3 py-2 bg-primary-50 text-primary-600 rounded-lg hover:bg-primary-100 transition-colors"
+                    )}
+                    <p>
+                      <span className="font-medium">Status:</span>{' '}
+                      <span
+                        className={ad.is_active ? 'text-green-600' : 'text-red-600'}
                       >
-                        <Edit className="w-4 h-4 mr-1" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteAd(ad.id)}
-                        className="px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                        {ad.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </p>
                   </div>
-                ))}
+                </div>
+
+                {/* Edit Button */}
+                <button
+                  onClick={() => {
+                    setEditingAd(ad);
+                    setShowAdModal(true);
+                  }}
+                  className="w-full flex items-center justify-center px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+                >
+                  <Edit className="w-4 h-4 mr-2" />
+                  Edit Ad Space
+                </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* Partner Carousel Section */}
       <div>
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Partner Carousel</h2>
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Partner Carousel</h2>
+            <p className="text-sm text-gray-600 mt-1">
+              Manage partner logos displayed in the carousel
+            </p>
+          </div>
           <button
             onClick={() => {
               setEditingPartner(null);
@@ -265,7 +263,6 @@ const AdManagement = () => {
                   {partner.name}
                 </h4>
                 <div className="text-sm text-gray-600 text-center mb-3">
-                  <p>Order: {partner.display_order}</p>
                   <p>
                     Status:{' '}
                     <span
@@ -302,7 +299,7 @@ const AdManagement = () => {
       </div>
 
       {/* Ad Modal */}
-      {showAdModal && (
+      {showAdModal && editingAd && (
         <AdModal
           ad={editingAd}
           onSave={handleSaveAd}
@@ -334,29 +331,36 @@ const AdModal = ({
   onSave,
   onClose,
 }: {
-  ad: Ad | null;
+  ad: Ad;
   onSave: (data: Partial<Ad>) => void;
   onClose: () => void;
 }) => {
   const [formData, setFormData] = useState({
-    name: ad?.name || '',
-    page_type: ad?.page_type || 'homepage',
-    position: ad?.position || 'sidebar',
-    image_url: ad?.image_url || '',
-    link_url: ad?.link_url || '',
-    alt_text: ad?.alt_text || '',
-    width: ad?.width || null,
-    height: ad?.height || null,
-    is_active: ad?.is_active ?? true,
+    name: ad.name || '',
+    image_url: ad.image_url || '',
+    link_url: ad.link_url || '',
+    is_active: ad.is_active ?? true,
   });
+
+  const dimensions = AD_DIMENSIONS[ad.slot_type];
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">
-            {ad ? 'Edit Ad' : 'Add New Ad'}
-          </h2>
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">
+              Edit {dimensions.label}
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">
+              Required dimensions: {dimensions.width} × {dimensions.height} pixels
+            </p>
+          </div>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -365,13 +369,7 @@ const AdModal = ({
           </button>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSave(formData);
-          }}
-          className="space-y-4"
-        >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Ad Name *
@@ -381,61 +379,22 @@ const AdModal = ({
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="e.g., CoinMarketCap Banner"
               required
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Page Type *
-              </label>
-              <select
-                value={formData.page_type}
-                onChange={(e) =>
-                  setFormData({ ...formData, page_type: e.target.value })
-                }
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              >
-                <option value="homepage">Homepage</option>
-                <option value="category">Category</option>
-                <option value="post">Post</option>
-                <option value="tag">Tag</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Position *
-              </label>
-              <select
-                value={formData.position}
-                onChange={(e) =>
-                  setFormData({ ...formData, position: e.target.value })
-                }
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              >
-                <option value="hero">Hero</option>
-                <option value="sidebar">Sidebar</option>
-                <option value="content">Content</option>
-                <option value="footer">Footer</option>
-              </select>
-            </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Image URL *
-            </label>
-            <input
-              type="url"
+            <ImageUpload
               value={formData.image_url}
-              onChange={(e) =>
-                setFormData({ ...formData, image_url: e.target.value })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              required
+              onChange={(url) => setFormData({ ...formData, image_url: url })}
+              bucket="ad-images"
+              label={`Ad Image * (${dimensions.width}×${dimensions.height}px)`}
+              maxSizeMB={5}
             />
+            <p className="text-xs text-gray-500 mt-1">
+              Recommended: {dimensions.width} × {dimensions.height} pixels
+            </p>
           </div>
 
           <div>
@@ -445,61 +404,13 @@ const AdModal = ({
             <input
               type="url"
               value={formData.link_url}
-              onChange={(e) =>
-                setFormData({ ...formData, link_url: e.target.value })
-              }
+              onChange={(e) => setFormData({ ...formData, link_url: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
+              placeholder="https://example.com"
             />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Alt Text
-            </label>
-            <input
-              type="text"
-              value={formData.alt_text}
-              onChange={(e) =>
-                setFormData({ ...formData, alt_text: e.target.value })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Width (px)
-              </label>
-              <input
-                type="number"
-                value={formData.width || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    width: e.target.value ? parseInt(e.target.value) : null,
-                  })
-                }
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Height (px)
-              </label>
-              <input
-                type="number"
-                value={formData.height || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    height: e.target.value ? parseInt(e.target.value) : null,
-                  })
-                }
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Where users will be redirected when clicking the ad
+            </p>
           </div>
 
           <div className="flex items-center">
@@ -507,13 +418,11 @@ const AdModal = ({
               type="checkbox"
               id="is_active"
               checked={formData.is_active}
-              onChange={(e) =>
-                setFormData({ ...formData, is_active: e.target.checked })
-              }
+              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
               className="w-5 h-5 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
             />
             <label htmlFor="is_active" className="ml-3 text-sm text-gray-700">
-              Active
+              Active (display this ad on the website)
             </label>
           </div>
 
@@ -553,7 +462,6 @@ const PartnerModal = ({
     name: partner?.name || '',
     logo_url: partner?.logo_url || '',
     website_url: partner?.website_url || '',
-    display_order: partner?.display_order || 0,
     is_active: partner?.is_active ?? true,
   });
 
@@ -609,26 +517,7 @@ const PartnerModal = ({
             <input
               type="url"
               value={formData.website_url}
-              onChange={(e) =>
-                setFormData({ ...formData, website_url: e.target.value })
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Display Order
-            </label>
-            <input
-              type="number"
-              value={formData.display_order}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  display_order: parseInt(e.target.value) || 0,
-                })
-              }
+              onChange={(e) => setFormData({ ...formData, website_url: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
@@ -638,15 +527,10 @@ const PartnerModal = ({
               type="checkbox"
               id="partner_active"
               checked={formData.is_active}
-              onChange={(e) =>
-                setFormData({ ...formData, is_active: e.target.checked })
-              }
+              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
               className="w-5 h-5 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
             />
-            <label
-              htmlFor="partner_active"
-              className="ml-3 text-sm text-gray-700"
-            >
+            <label htmlFor="partner_active" className="ml-3 text-sm text-gray-700">
               Active
             </label>
           </div>
@@ -674,5 +558,3 @@ const PartnerModal = ({
 };
 
 export default AdManagement;
-
-

@@ -19,11 +19,8 @@ const Tag = () => {
 
     setLoading(true);
     try {
-      // Convert URL slug back to tag name (e.g., "defi-trading" -> "DeFi Trading")
-      const tagName = tag
-        .split('-')
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
+      // Convert URL slug to search term (keep lowercase to match database)
+      const searchTag = tag.replace(/-/g, ' ').toLowerCase();
 
       // Fetch posts that contain this tag
       const { data } = await supabase
@@ -37,7 +34,7 @@ const Tag = () => {
           )
         `)
         .eq('status', 'published')
-        .contains('tags', [tagName])
+        .contains('tags', [searchTag])
         .order('published_at', { ascending: false });
 
       setPosts((data as any) || []);

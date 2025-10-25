@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 interface ImageUploadProps {
   value: string;
   onChange: (url: string) => void;
-  bucket: 'post-thumbnails' | 'post-content-images' | 'partner-logos' | 'editor-profiles';
+  bucket: 'post-thumbnails' | 'post-content-images' | 'partner-logos' | 'editor-profiles' | 'ad-images';
   label?: string;
   maxSizeMB?: number;
   aspectRatio?: string;

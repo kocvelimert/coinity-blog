@@ -36,14 +36,10 @@ export interface Editor {
 
 export interface Ad {
   id: string;
+  slot_type: 'primary_horizontal' | 'secondary_horizontal' | 'vertical';
   name: string;
-  page_type: string;
-  position: string;
   image_url: string;
   link_url: string | null;
-  alt_text: string | null;
-  width: number | null;
-  height: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -54,7 +50,6 @@ export interface Partner {
   name: string;
   logo_url: string;
   website_url: string | null;
-  display_order: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;

@@ -111,33 +111,44 @@ const Home = () => {
       {/* Popular Posts Carousel */}
       {popularPosts.length > 0 && <PopularCarousel posts={popularPosts} />}
 
-      <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Finance</h2>
-          <Link to="/category/finance" className="text-sm font-medium text-purple-600 hover:text-purple-700">
-            Read More
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {financePosts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
-        </div>
-      </section>
+      {/* Finance and Crypto sections with vertical ad */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-12">
+        <div className="lg:col-span-3">
+          <section className="mb-12">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Finance</h2>
+              <Link to="/category/finance" className="text-sm font-medium text-purple-600 hover:text-purple-700">
+                Read More
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {financePosts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          </section>
 
-      <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Crypto</h2>
-          <Link to="/category/crypto" className="text-sm font-medium text-purple-600 hover:text-purple-700">
-            Read More
-          </Link>
+          <section className="mb-12">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Crypto</h2>
+              <Link to="/category/crypto" className="text-sm font-medium text-purple-600 hover:text-purple-700">
+                Read More
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {cryptoPosts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          </section>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {cryptoPosts.map((post) => (
-            <PostCard key={post.id} post={post} />
-          ))}
+
+        <div className="lg:col-span-1">
+          <div className="sticky top-20">
+            <AdSpace type="vertical" />
+          </div>
         </div>
-      </section>
+      </div>
 
       <section className="mb-12">
         <div className="flex items-center justify-between mb-6">
@@ -166,6 +177,8 @@ const Home = () => {
           ))}
         </div>
       </section>
+
+      <AdSpace type="horizontal" slot="secondary" className="mb-12" />
 
       <PartnersCarousel />
 

@@ -157,21 +157,28 @@ const PostDetail = () => {
             }
           })()} />
 
-          <AdSpace type="horizontal" className="my-8" />
+          <AdSpace type="horizontal" slot="secondary" className="my-8" />
 
           {/* Tags */}
           {post.tags && post.tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 mb-8">
               <span className="text-sm font-semibold text-gray-700">Tags:</span>
-              {post.tags.map((tag) => (
-                <Link
-                  key={tag}
-                  to={`/tag/${tag.toLowerCase().replace(/\s+/g, '-')}`}
-                  className="inline-flex items-center px-3 py-1.5 bg-gray-100 hover:bg-purple-100 text-gray-700 hover:text-purple-600 text-sm font-medium rounded-full transition-colors"
-                >
-                  #{tag}
-                </Link>
-              ))}
+              {post.tags.map((tag) => {
+                // Display tag with capitalized first letter
+                const displayTag = tag.split(' ').map(word => 
+                  word.charAt(0).toUpperCase() + word.slice(1)
+                ).join(' ');
+                
+                return (
+                  <Link
+                    key={tag}
+                    to={`/tag/${tag.replace(/\s+/g, '-')}`}
+                    className="inline-flex items-center px-3 py-1.5 bg-gray-100 hover:bg-purple-100 text-gray-700 hover:text-purple-600 text-sm font-medium rounded-full transition-colors"
+                  >
+                    #{displayTag}
+                  </Link>
+                );
+              })}
             </div>
           )}
 
