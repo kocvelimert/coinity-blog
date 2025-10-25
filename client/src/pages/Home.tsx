@@ -16,6 +16,18 @@ const Home = () => {
   const [gamefiPosts, setGamefiPosts] = useState<Post[]>([]);
   const [techPosts, setTechPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile screen size
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     fetchPosts();
@@ -169,8 +181,8 @@ const Home = () => {
                 Read More
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {financePosts.map((post) => (
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+              {financePosts.slice(0, isMobile ? 2 : 4).map((post) => (
                 <PostCard key={post.id} post={post} />
               ))}
             </div>
@@ -183,8 +195,8 @@ const Home = () => {
                 Read More
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {cryptoPosts.map((post) => (
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+              {cryptoPosts.slice(0, isMobile ? 2 : 4).map((post) => (
                 <PostCard key={post.id} post={post} />
               ))}
             </div>
@@ -205,8 +217,8 @@ const Home = () => {
             Read More
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {gamefiPosts.map((post) => (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {gamefiPosts.slice(0, isMobile ? 2 : 4).map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
         </div>
@@ -219,8 +231,8 @@ const Home = () => {
             Read More
           </Link>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {techPosts.map((post) => (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {techPosts.slice(0, isMobile ? 2 : 4).map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
         </div>

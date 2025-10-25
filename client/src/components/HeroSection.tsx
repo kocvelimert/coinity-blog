@@ -127,6 +127,17 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  // Auto-slide for mobile view
+  useEffect(() => {
+    if (!isMobile || posts.length <= 1) return;
+
+    const interval = setInterval(() => {
+      handleMobileRight();
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [mobileIndex, isMobile, posts.length]);
+
   // Mobile Carousel View (uses original posts array, not rotated)
   if (isMobile) {
     const currentMobilePost = posts[mobileIndex];

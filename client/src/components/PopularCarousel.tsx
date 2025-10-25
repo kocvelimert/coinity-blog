@@ -10,7 +10,19 @@ interface PopularCarouselProps {
 const PopularCarousel = ({ posts }: PopularCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const postsPerView = 3;
+
+  // Detect mobile screen size
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Calculate how many posts are visible
   const visiblePosts = posts.slice(currentIndex, currentIndex + postsPerView);
@@ -31,18 +43,17 @@ const PopularCarousel = ({ posts }: PopularCarouselProps) => {
   };
 
   const canScrollLeft = currentIndex > 0;
-  const canScrollRight = currentIndex < posts.length - postsPerView;
 
-  // Auto-slide functionality
+  // Auto-slide functionality (disabled on mobile)
   useEffect(() => {
-    if (posts.length <= postsPerView || isHovered) return;
+    if (posts.length <= postsPerView || isHovered || isMobile) return;
 
     const interval = setInterval(() => {
       handleScrollRight();
     }, 4000); // Auto-slide every 4 seconds
 
     return () => clearInterval(interval);
-  }, [currentIndex, isHovered, posts.length]);
+  }, [currentIndex, isHovered, isMobile, posts.length]);
 
   if (posts.length === 0) {
     return null;
