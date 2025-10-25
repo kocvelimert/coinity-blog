@@ -29,29 +29,59 @@ const Category = () => {
         categoryName = category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
       }
 
-      const { data } = await supabase
+      const selectQuery = `
+        *,
+        editor:editor_id (
+          id,
+          name,
+          profile_image_url
+        )
+      `;
+
+      // Fetch featured hero posts from config
+      const { data: heroConfig } = await supabase
+        .from('featured_posts_config')
+        .select('post_ids')
+        .eq('section_type', 'category_hero')
+        .eq('category', categoryName)
+        .maybeSingle();
+
+      let heroPostsData: any[] = [];
+
+      if (heroConfig?.post_ids && heroConfig.post_ids.length > 0) {
+        // Fetch featured posts by IDs
+        const { data } = await supabase
+          .from('posts')
+          .select(selectQuery)
+          .in('id', heroConfig.post_ids)
+          .eq('status', 'published');
+        
+        // Sort posts according to the order in post_ids
+        heroPostsData = heroConfig.post_ids
+          .map((id: string) => (data as any)?.find((p: any) => p.id === id))
+          .filter((p: any) => p !== undefined);
+      } else {
+        // Fallback: fetch latest 5 posts
+        const { data } = await supabase
+          .from('posts')
+          .select(selectQuery)
+          .eq('status', 'published')
+          .eq('category', categoryName)
+          .order('published_at', { ascending: false })
+          .limit(5);
+        heroPostsData = (data as any) || [];
+      }
+
+      // Fetch all category posts for main section
+      const { data: allPosts } = await supabase
         .from('posts')
-        .select(`
-          *,
-          editor:editor_id (
-            id,
-            name,
-            profile_image_url
-          )
-        `)
+        .select(selectQuery)
         .eq('status', 'published')
         .eq('category', categoryName)
         .order('published_at', { ascending: false });
 
-      if (data && data.length > 0) {
-        // First 5 posts for hero carousel
-        setHeroPosts((data as any).slice(0, 5));
-        // All posts for main content section
-        setPosts((data as any));
-      } else {
-        setHeroPosts([]);
-        setPosts([]);
-      }
+      setHeroPosts(heroPostsData);
+      setPosts((allPosts as any) || []);
     } catch (error) {
       console.error('Error fetching category posts:', error);
     } finally {

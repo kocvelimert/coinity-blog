@@ -1,141 +1,351 @@
 import { useEffect, useState } from 'react';
 import { supabase, Post, FeaturedPostsConfig } from '../lib/supabase';
-import { Save, Check } from 'lucide-react';
+import { Save, RefreshCw, X, GripVertical } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 type SectionType = 'homepage_hero' | 'homepage_popular' | 'category_hero';
 
 interface Section {
+  id: string;
   type: SectionType;
   label: string;
   maxPosts: number;
   category?: string;
 }
 
-const FeaturedPostsManagement = () => {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [configs, setConfigs] = useState<FeaturedPostsConfig[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedSection, setSelectedSection] = useState<Section>({
-    type: 'homepage_hero',
-    label: 'Homepage Hero Section',
-    maxPosts: 9,
-  });
-  const [selectedPosts, setSelectedPosts] = useState<string[]>([]);
-  const [saving, setSaving] = useState(false);
+const sections: Section[] = [
+  { id: 'homepage_hero', type: 'homepage_hero', label: 'Homepage Hero Section', maxPosts: 8 },
+  { id: 'homepage_popular', type: 'homepage_popular', label: 'Homepage Popular Section', maxPosts: 10 },
+  { id: 'crypto_hero', type: 'category_hero', label: 'Crypto Category Hero', maxPosts: 5, category: 'Crypto' },
+  { id: 'finance_hero', type: 'category_hero', label: 'Finance Category Hero', maxPosts: 5, category: 'Finance' },
+  { id: 'gamefi_hero', type: 'category_hero', label: 'GameFi Category Hero', maxPosts: 5, category: 'GameFi' },
+  { id: 'tech_hero', type: 'category_hero', label: 'Tech Category Hero', maxPosts: 5, category: 'Tech' },
+];
 
-  const sections: Section[] = [
-    { type: 'homepage_hero', label: 'Homepage Hero Section', maxPosts: 9 },
-    { type: 'homepage_popular', label: 'Homepage Popular Section', maxPosts: 10 },
-    { type: 'category_hero', label: 'Crypto Category Hero', maxPosts: 5, category: 'Crypto' },
-    { type: 'category_hero', label: 'Finance Category Hero', maxPosts: 5, category: 'Finance' },
-    { type: 'category_hero', label: 'GameFi Category Hero', maxPosts: 5, category: 'GameFi' },
-    { type: 'category_hero', label: 'Tech Category Hero', maxPosts: 5, category: 'Tech' },
-  ];
+interface SortablePostCardProps {
+  post: Post;
+  index: number;
+  onChangePost: (index: number) => void;
+  onRemove: (index: number) => void;
+}
+
+const SortablePostCard = ({ post, index, onChangePost, onRemove }: SortablePostCardProps) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: post.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+    >
+      <div className="flex items-center gap-3">
+        {/* Drag Handle */}
+        <button
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing p-1 hover:bg-gray-100 rounded"
+        >
+          <GripVertical className="w-5 h-5 text-gray-400" />
+        </button>
+
+        {/* Order Number */}
+        <div className="flex-shrink-0 w-8 h-8 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center font-bold text-sm">
+          {index + 1}
+        </div>
+
+        {/* Thumbnail */}
+        {post.image_url && (
+          <img
+            src={post.image_url}
+            alt={post.title}
+            className="w-16 h-16 object-cover rounded flex-shrink-0"
+          />
+        )}
+
+        {/* Post Info */}
+        <div className="flex-1 min-w-0">
+          <h4 className="font-semibold text-gray-900 truncate">{post.title}</h4>
+          <p className="text-sm text-gray-500">{post.category}</p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onChangePost(index)}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Change
+          </button>
+          <button
+            onClick={() => onRemove(index)}
+            className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
+            title="Remove post"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FeaturedPostsManagement = () => {
+  const [allPosts, setAllPosts] = useState<Post[]>([]);
+  const [selectedSection, setSelectedSection] = useState<Section>(sections[0]);
+  const [sectionPosts, setSectionPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showChangeModal, setShowChangeModal] = useState(false);
+  const [changingIndex, setChangingIndex] = useState<number | null>(null);
+  const [availablePosts, setAvailablePosts] = useState<Post[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   useEffect(() => {
-    fetchData();
+    fetchAllPosts();
   }, []);
 
   useEffect(() => {
-    loadSectionPosts();
-  }, [selectedSection, configs]);
+    if (allPosts.length > 0) {
+      loadSectionPosts();
+    }
+  }, [selectedSection, allPosts]);
 
-  const fetchData = async () => {
+  const fetchAllPosts = async () => {
     try {
-      const [postsResult, configsResult] = await Promise.all([
-        supabase
-          .from('posts')
-          .select('*')
-          .eq('status', 'published')
-          .order('created_at', { ascending: false }),
-        supabase.from('featured_posts_config').select('*'),
-      ]);
+      const { data: posts, error: postsError } = await supabase
+        .from('posts')
+        .select('*')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false });
 
-      if (postsResult.error) throw postsResult.error;
-      if (configsResult.error) throw configsResult.error;
-
-      setPosts(postsResult.data || []);
-      setConfigs(configsResult.data || []);
+      if (postsError) throw postsError;
+      setAllPosts(posts || []);
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error('Error fetching posts:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const loadSectionPosts = () => {
-    const config = configs.find(
-      (c) =>
-        c.section_type === selectedSection.type &&
-        (selectedSection.category ? c.category === selectedSection.category : !c.category)
-    );
-
-    if (config) {
-      setSelectedPosts(config.post_ids);
-    } else {
-      setSelectedPosts([]);
-    }
-  };
-
-  const handleTogglePost = (postId: string) => {
-    if (selectedPosts.includes(postId)) {
-      setSelectedPosts(selectedPosts.filter((id) => id !== postId));
-    } else {
-      if (selectedPosts.length < selectedSection.maxPosts) {
-        setSelectedPosts([...selectedPosts, postId]);
+  const loadSectionPosts = async () => {
+    try {
+      // Build query with proper null handling
+      let query = supabase
+        .from('featured_posts_config')
+        .select('*')
+        .eq('section_type', selectedSection.type);
+      
+      // Handle category filtering correctly
+      if (selectedSection.category) {
+        query = query.eq('category', selectedSection.category);
       } else {
-        alert(`You can only select ${selectedSection.maxPosts} posts for this section`);
+        query = query.is('category', null);
       }
+      
+      const { data: config, error } = await query.maybeSingle();
+
+      if (error && error.code !== 'PGRST116') throw error;
+
+      if (config && config.post_ids && config.post_ids.length > 0) {
+        // Fetch posts in the order specified by post_ids
+        const orderedPosts = config.post_ids
+          .map((id: string) => allPosts.find((p) => p.id === id))
+          .filter((p): p is Post => p !== undefined);
+        
+        setSectionPosts(orderedPosts);
+      } else {
+        setSectionPosts([]);
+      }
+    } catch (error) {
+      console.error('Error loading section posts:', error);
+      setSectionPosts([]);
     }
   };
 
-  const handleSave = async () => {
-    if (selectedPosts.length !== selectedSection.maxPosts) {
-      alert(
-        `Please select exactly ${selectedSection.maxPosts} posts for this section. Currently selected: ${selectedPosts.length}`
-      );
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      setSectionPosts((items) => {
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  };
+
+  const handleChangePost = (index: number) => {
+    setChangingIndex(index);
+    
+    // Filter available posts based on section type
+    let filtered = allPosts;
+    if (selectedSection.category) {
+      filtered = allPosts.filter((p) => p.category === selectedSection.category);
+    }
+    
+    // Exclude already selected posts (except the one being replaced)
+    const selectedIds = sectionPosts.map((p, i) => i !== index ? p.id : null).filter(Boolean);
+    filtered = filtered.filter((p) => !selectedIds.includes(p.id));
+    
+    setAvailablePosts(filtered);
+    setSearchTerm('');
+    setShowChangeModal(true);
+  };
+
+  const handleAddPost = () => {
+    if (sectionPosts.length >= selectedSection.maxPosts) {
+      alert(`Maximum ${selectedSection.maxPosts} posts allowed`);
+      return;
+    }
+    
+    // Set changing index to the next position
+    setChangingIndex(sectionPosts.length);
+    
+    // Filter available posts based on section type
+    let filtered = allPosts;
+    if (selectedSection.category) {
+      filtered = allPosts.filter((p) => p.category === selectedSection.category);
+    }
+    
+    // Exclude already selected posts
+    const selectedIds = sectionPosts.map((p) => p.id);
+    filtered = filtered.filter((p) => !selectedIds.includes(p.id));
+    
+    setAvailablePosts(filtered);
+    setSearchTerm('');
+    setShowChangeModal(true);
+  };
+
+  const handleSelectNewPost = (post: Post) => {
+    if (changingIndex === null) return;
+
+    const newPosts = [...sectionPosts];
+    
+    if (changingIndex >= newPosts.length) {
+      // Adding new post
+      newPosts.push(post);
+    } else {
+      // Replacing existing post
+      newPosts[changingIndex] = post;
+    }
+    
+    setSectionPosts(newPosts);
+    setShowChangeModal(false);
+    setChangingIndex(null);
+  };
+
+  const handleRemovePost = (index: number) => {
+    if (!confirm('Remove this post from the section?')) return;
+    
+    const newPosts = sectionPosts.filter((_, i) => i !== index);
+    setSectionPosts(newPosts);
+  };
+
+  const handleUpdateSection = async () => {
+    if (sectionPosts.length === 0) {
+      alert('Please add at least one post to this section');
       return;
     }
 
     setSaving(true);
     try {
-      const existingConfig = configs.find(
-        (c) =>
-          c.section_type === selectedSection.type &&
-          (selectedSection.category ? c.category === selectedSection.category : !c.category)
-      );
+      const postIds = sectionPosts.map((p) => p.id);
 
-      if (existingConfig) {
+      // Build query to find existing config with proper null handling
+      let findQuery = supabase
+        .from('featured_posts_config')
+        .select('id')
+        .eq('section_type', selectedSection.type);
+      
+      if (selectedSection.category) {
+        findQuery = findQuery.eq('category', selectedSection.category);
+      } else {
+        findQuery = findQuery.is('category', null);
+      }
+      
+      const { data: existing, error: findError } = await findQuery.maybeSingle();
+      
+      if (findError && findError.code !== 'PGRST116') {
+        throw findError;
+      }
+
+      if (existing) {
+        // Update existing config by ID
         const { error } = await supabase
           .from('featured_posts_config')
           .update({
-            post_ids: selectedPosts,
+            post_ids: postIds,
+            max_posts: selectedSection.maxPosts,
             updated_at: new Date().toISOString(),
           })
-          .eq('id', existingConfig.id);
+          .eq('id', existing.id);
 
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('featured_posts_config').insert({
-          section_type: selectedSection.type,
-          category: selectedSection.category || null,
-          post_ids: selectedPosts,
-          max_posts: selectedSection.maxPosts,
-          updated_at: new Date().toISOString(),
-        });
+        // Insert new config
+        const { error } = await supabase
+          .from('featured_posts_config')
+          .insert({
+            section_type: selectedSection.type,
+            category: selectedSection.category || null,
+            post_ids: postIds,
+            max_posts: selectedSection.maxPosts,
+          });
 
         if (error) throw error;
       }
 
-      alert('Featured posts updated successfully!');
-      fetchData();
+      alert('Section updated successfully!');
+      // Reload section posts to show updated data
+      await loadSectionPosts();
     } catch (error) {
-      console.error('Error saving featured posts:', error);
-      alert('Failed to save featured posts');
+      console.error('Error updating section:', error);
+      alert('Failed to update section');
     } finally {
       setSaving(false);
     }
   };
+
+  const filteredAvailablePosts = availablePosts.filter((post) =>
+    post.title.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   if (loading) {
     return (
@@ -151,146 +361,171 @@ const FeaturedPostsManagement = () => {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Featured Posts Management</h1>
         <p className="text-gray-600 mt-1">
-          Configure featured posts for different sections of your website
+          Drag posts to reorder, use "Change" button to replace posts
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Section Selector */}
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sticky top-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Sections</h2>
-            <div className="space-y-2">
-              {sections.map((section) => {
-                const key = `${section.type}-${section.category || 'default'}`;
-                const isSelected =
-                  selectedSection.type === section.type &&
-                  selectedSection.category === section.category;
-
-                return (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedSection(section)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
-                      isSelected
-                        ? 'bg-primary-50 text-primary-600 font-semibold'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <div className="text-sm">{section.label}</div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      {section.maxPosts} posts required
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      {/* Section Tabs */}
+      <div className="mb-6 border-b border-gray-200">
+        <div className="flex overflow-x-auto">
+          {sections.map((section) => (
+            <button
+              key={section.id}
+              onClick={() => setSelectedSection(section)}
+              className={`px-6 py-3 font-medium whitespace-nowrap border-b-2 transition-colors ${
+                selectedSection.id === section.id
+                  ? 'border-primary-500 text-primary-600'
+                  : 'border-transparent text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              {section.label}
+            </button>
+          ))}
         </div>
+      </div>
 
-        {/* Posts Selection */}
-        <div className="lg:col-span-3">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+      {/* Section Info */}
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="font-semibold text-gray-900">{selectedSection.label}</h3>
+            <p className="text-sm text-gray-600 mt-1">
+              Maximum posts: {selectedSection.maxPosts} | 
+              Current: {sectionPosts.length} posts
+              {selectedSection.category && ` | Category: ${selectedSection.category}`}
+            </p>
+          </div>
+          <button
+            onClick={handleUpdateSection}
+            disabled={saving || sectionPosts.length === 0}
+            className="flex items-center gap-2 px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            <Save className="w-5 h-5" />
+            {saving ? 'Updating...' : 'Update Section'}
+          </button>
+        </div>
+      </div>
+
+      {/* Posts List (Draggable) */}
+      {sectionPosts.length > 0 ? (
+        <>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={sectionPosts.map((p) => p.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-3">
+                {sectionPosts.map((post, index) => (
+                  <SortablePostCard
+                    key={post.id}
+                    post={post}
+                    index={index}
+                    onChangePost={handleChangePost}
+                    onRemove={handleRemovePost}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+          
+          {/* Add More Posts Button */}
+          {sectionPosts.length < selectedSection.maxPosts && (
+            <button
+              onClick={handleAddPost}
+              className="w-full mt-4 py-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-primary-500 hover:text-primary-600 hover:bg-primary-50 transition-all font-medium"
+            >
+              + Add Post ({sectionPosts.length}/{selectedSection.maxPosts})
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="bg-white border-2 border-dashed border-gray-300 rounded-lg p-12 text-center">
+          <p className="text-gray-500 mb-4">No posts configured for this section</p>
+          <button
+            onClick={handleAddPost}
+            className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+          >
+            Add First Post
+          </button>
+        </div>
+      )}
+
+      {/* Change Post Modal */}
+      {showChangeModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  {selectedSection.label}
-                </h2>
+                <h2 className="text-2xl font-bold text-gray-900">Select Post</h2>
                 <p className="text-sm text-gray-600 mt-1">
-                  Select exactly {selectedSection.maxPosts} posts ({selectedPosts.length}/
-                  {selectedSection.maxPosts} selected)
+                  {selectedSection.category
+                    ? `Showing ${selectedSection.category} posts only`
+                    : 'Showing all posts'}
                 </p>
               </div>
               <button
-                onClick={handleSave}
-                disabled={saving || selectedPosts.length !== selectedSection.maxPosts}
-                className="flex items-center px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => setShowChangeModal(false)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                {saving ? (
-                  <>
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent mr-2" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-5 h-5 mr-2" />
-                    Save Selection
-                  </>
-                )}
+                <X className="w-6 h-6" />
               </button>
             </div>
 
-            <div className="p-6">
-              <div className="grid grid-cols-1 gap-4">
-                {posts.map((post) => {
-                  const isSelected = selectedPosts.includes(post.id);
-                  const canSelect =
-                    isSelected || selectedPosts.length < selectedSection.maxPosts;
+            {/* Search */}
+            <div className="p-6 border-b border-gray-200">
+              <input
+                type="text"
+                placeholder="Search posts..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+            </div>
 
-                  return (
-                    <div
+            {/* Posts Grid */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {filteredAvailablePosts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredAvailablePosts.map((post) => (
+                    <button
                       key={post.id}
-                      onClick={() => canSelect && handleTogglePost(post.id)}
-                      className={`flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                        isSelected
-                          ? 'border-primary-500 bg-primary-50'
-                          : canSelect
-                          ? 'border-gray-300 hover:border-primary-300 hover:bg-gray-50'
-                          : 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-50'
-                      }`}
+                      onClick={() => handleSelectNewPost(post)}
+                      className="bg-white border border-gray-200 rounded-lg p-4 hover:border-primary-500 hover:shadow-md transition-all text-left"
                     >
-                      {/* Checkbox */}
-                      <div className="mr-4">
-                        <div
-                          className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
-                            isSelected
-                              ? 'bg-primary-500 border-primary-500'
-                              : 'border-gray-300 bg-white'
-                          }`}
-                        >
-                          {isSelected && <Check className="w-4 h-4 text-white" />}
+                      <div className="flex gap-3">
+                        {post.image_url && (
+                          <img
+                            src={post.image_url}
+                            alt={post.title}
+                            className="w-20 h-20 object-cover rounded flex-shrink-0"
+                          />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-gray-900 line-clamp-2">
+                            {post.title}
+                          </h4>
+                          <p className="text-sm text-gray-500 mt-1">{post.category}</p>
                         </div>
                       </div>
-
-                      {/* Post Thumbnail */}
-                      <img
-                        src={post.image_url}
-                        alt={post.title}
-                        className="w-24 h-24 object-cover rounded-lg mr-4"
-                      />
-
-                      {/* Post Details */}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-gray-900 mb-1 truncate">
-                          {post.title}
-                        </h3>
-                        <p className="text-sm text-gray-600 mb-2 line-clamp-2">
-                          {post.excerpt}
-                        </p>
-                        <div className="flex items-center gap-4 text-xs text-gray-500">
-                          <span className="capitalize">{post.category}</span>
-                          <span>•</span>
-                          <span>{new Date(post.created_at).toLocaleDateString()}</span>
-                        </div>
-                      </div>
-
-                      {/* Selection Order */}
-                      {isSelected && (
-                        <div className="ml-4 flex items-center justify-center w-10 h-10 bg-primary-500 text-white rounded-full font-bold">
-                          {selectedPosts.indexOf(post.id) + 1}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-gray-500">No posts available</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
 
 export default FeaturedPostsManagement;
-

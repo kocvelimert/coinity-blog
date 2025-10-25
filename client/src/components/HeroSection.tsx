@@ -11,6 +11,8 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mobileIndex, setMobileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [rotationOffset, setRotationOffset] = useState(0);
+  const [isArrowHovered, setIsArrowHovered] = useState(false);
 
   // Detect mobile screen size
   useEffect(() => {
@@ -23,11 +25,27 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Main featured post (always the first one)
-  const mainPost = posts[0];
+  // Auto-rotate the entire posts array every 4 seconds (desktop only)
+  useEffect(() => {
+    if (isMobile || posts.length <= 1 || isArrowHovered) return;
+
+    const interval = setInterval(() => {
+      setRotationOffset((prev) => (prev + 1) % posts.length);
+      // Reset the side carousel index when rotation happens
+      setCurrentIndex(0);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [rotationOffset, isMobile, isArrowHovered, posts.length]);
+
+  // Create rotated posts array based on rotation offset
+  const rotatedPosts = [...posts.slice(rotationOffset), ...posts.slice(0, rotationOffset)];
   
-  // Side posts (remaining 7 posts, show 3 at a time)
-  const sidePosts = posts.slice(1);
+  // Main featured post (always the first one of rotated array)
+  const mainPost = rotatedPosts[0];
+  
+  // Side posts (remaining posts after main, show 3 at a time)
+  const sidePosts = rotatedPosts.slice(1);
   
   // Current visible posts on the right side (desktop)
   const visibleSidePosts = sidePosts.slice(currentIndex, currentIndex + 3);
@@ -109,7 +127,7 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  // Mobile Carousel View
+  // Mobile Carousel View (uses original posts array, not rotated)
   if (isMobile) {
     const currentMobilePost = posts[mobileIndex];
     
@@ -261,6 +279,8 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
             <button
               onClick={handleScrollUp}
               disabled={!canScrollUp}
+              onMouseEnter={() => setIsArrowHovered(true)}
+              onMouseLeave={() => setIsArrowHovered(false)}
               className={`p-2.5 rounded-full bg-white shadow-md border border-gray-200 transition-all ${
                 canScrollUp 
                   ? 'hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer hover:scale-110' 
@@ -325,6 +345,8 @@ const HeroSection = ({ posts }: HeroSectionProps) => {
             <button
               onClick={handleScrollDown}
               disabled={!canScrollDown}
+              onMouseEnter={() => setIsArrowHovered(true)}
+              onMouseLeave={() => setIsArrowHovered(false)}
               className={`p-2.5 rounded-full bg-white shadow-md border border-gray-200 transition-all ${
                 canScrollDown 
                   ? 'hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer hover:scale-110' 

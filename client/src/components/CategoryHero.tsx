@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { Post } from '../lib/supabase';
@@ -10,6 +10,7 @@ interface CategoryHeroProps {
 
 const CategoryHero = ({ category, posts }: CategoryHeroProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
 
   // Show 1 post at a time
   const visiblePosts = posts.slice(currentIndex, currentIndex + 1);
@@ -32,6 +33,17 @@ const CategoryHero = ({ category, posts }: CategoryHeroProps) => {
       setCurrentIndex(0);
     }
   };
+
+  // Auto-slide functionality
+  useEffect(() => {
+    if (posts.length <= 1 || isHovered) return;
+
+    const interval = setInterval(() => {
+      handleRight();
+    }, 4000); // Auto-slide every 6 seconds
+
+    return () => clearInterval(interval);
+  }, [currentIndex, isHovered, posts.length]);
 
   // Touch handlers for swipe
   const [touchStart, setTouchStart] = useState(0);
@@ -73,7 +85,11 @@ const CategoryHero = ({ category, posts }: CategoryHeroProps) => {
   }
 
   return (
-    <section className="mb-12">
+    <section 
+      className="mb-12"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       {/* Minimal Title Section */}
       <div className="mb-8">
         <h1 className="text-4xl md:text-5xl font-bold text-gray-900 uppercase tracking-tight">
@@ -89,7 +105,7 @@ const CategoryHero = ({ category, posts }: CategoryHeroProps) => {
         <div className="flex items-center space-x-2">
           <button
             onClick={handleLeft}
-            className="p-2 rounded-full bg-white border border-gray-200 shadow-sm transition-all hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer"
+            className="p-2 rounded-full bg-white border border-gray-200 shadow-sm transition-all hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer hover:scale-110"
             aria-label="Previous post"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -97,7 +113,7 @@ const CategoryHero = ({ category, posts }: CategoryHeroProps) => {
           
           <button
             onClick={handleRight}
-            className="p-2 rounded-full bg-white border border-gray-200 shadow-sm transition-all hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer"
+            className="p-2 rounded-full bg-white border border-gray-200 shadow-sm transition-all hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer hover:scale-110"
             aria-label="Next post"
           >
             <ChevronRight className="w-5 h-5" />
@@ -152,18 +168,10 @@ const CategoryHero = ({ category, posts }: CategoryHeroProps) => {
                 {/* Meta Information and Read More Button */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center text-sm text-gray-300 space-x-3">
-                    <span className="font-medium">{currentPost.author}</span>
+                    <span className="font-medium">{currentPost.editor?.name}</span>
                     <span>•</span>
                     <span>{formatDate(currentPost.published_at)}</span>
-                    {currentPost.read_time && (
-                      <>
-                        <span>•</span>
-                        <span className="flex items-center">
-                          <Clock className="w-4 h-4 mr-1" />
-                          {currentPost.read_time} min read
-                        </span>
-                      </>
-                    )}
+                    
                   </div>
 
                   {/* Read More Button */}

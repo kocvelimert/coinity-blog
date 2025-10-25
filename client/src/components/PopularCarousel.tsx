@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Post } from '../lib/supabase';
 import PostCard from './PostCard';
@@ -9,6 +9,7 @@ interface PopularCarouselProps {
 
 const PopularCarousel = ({ posts }: PopularCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
   const postsPerView = 3;
 
   // Calculate how many posts are visible
@@ -23,18 +24,36 @@ const PopularCarousel = ({ posts }: PopularCarouselProps) => {
   const handleScrollRight = () => {
     if (currentIndex < posts.length - postsPerView) {
       setCurrentIndex(currentIndex + 1);
+    } else {
+      // Loop back to the beginning
+      setCurrentIndex(0);
     }
   };
 
   const canScrollLeft = currentIndex > 0;
   const canScrollRight = currentIndex < posts.length - postsPerView;
 
+  // Auto-slide functionality
+  useEffect(() => {
+    if (posts.length <= postsPerView || isHovered) return;
+
+    const interval = setInterval(() => {
+      handleScrollRight();
+    }, 4000); // Auto-slide every 4 seconds
+
+    return () => clearInterval(interval);
+  }, [currentIndex, isHovered, posts.length]);
+
   if (posts.length === 0) {
     return null;
   }
 
   return (
-    <section className="mb-12">
+    <section 
+      className="mb-12"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-gray-900">Popular This Week</h2>
         
@@ -55,12 +74,7 @@ const PopularCarousel = ({ posts }: PopularCarouselProps) => {
           
           <button
             onClick={handleScrollRight}
-            disabled={!canScrollRight}
-            className={`p-2 rounded-full bg-white border border-gray-200 shadow-sm transition-all ${
-              canScrollRight
-                ? 'hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer hover:scale-110'
-                : 'opacity-30 cursor-not-allowed'
-            }`}
+            className="p-2 rounded-full bg-white border border-gray-200 shadow-sm transition-all hover:bg-purple-600 hover:text-white hover:border-purple-600 cursor-pointer hover:scale-110"
             aria-label="Scroll right"
           >
             <ChevronRight className="w-5 h-5" />

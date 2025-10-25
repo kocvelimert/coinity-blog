@@ -32,22 +32,70 @@ const Home = () => {
         )
       `;
 
-      // Fetch 8 latest published posts for hero section
-      const { data: hero } = await supabase
-        .from('posts')
-        .select(selectQuery)
-        .eq('status', 'published')
-        .order('published_at', { ascending: false })
-        .limit(8);
+      // Fetch featured posts from config
+      const { data: heroConfig } = await supabase
+        .from('featured_posts_config')
+        .select('post_ids')
+        .eq('section_type', 'homepage_hero')
+        .is('category', null)
+        .maybeSingle();
 
-      const { data: popular } = await supabase
-        .from('posts')
-        .select(selectQuery)
-        .eq('status', 'published')
-        .eq('is_popular', true)
-        .order('published_at', { ascending: false })
-        .limit(10);
+      const { data: popularConfig } = await supabase
+        .from('featured_posts_config')
+        .select('post_ids')
+        .eq('section_type', 'homepage_popular')
+        .is('category', null)
+        .maybeSingle();
 
+      // Fetch posts by IDs if config exists
+      let hero: any[] = [];
+      let popular: any[] = [];
+
+      if (heroConfig?.post_ids && heroConfig.post_ids.length > 0) {
+        const { data } = await supabase
+          .from('posts')
+          .select(selectQuery)
+          .in('id', heroConfig.post_ids)
+          .eq('status', 'published');
+        
+        // Sort posts according to the order in post_ids
+        hero = heroConfig.post_ids
+          .map((id: string) => (data as any)?.find((p: any) => p.id === id))
+          .filter((p: any) => p !== undefined);
+      } else {
+        // Fallback to latest posts
+        const { data } = await supabase
+          .from('posts')
+          .select(selectQuery)
+          .eq('status', 'published')
+          .order('published_at', { ascending: false })
+          .limit(8);
+        hero = (data as any) || [];
+      }
+
+      if (popularConfig?.post_ids && popularConfig.post_ids.length > 0) {
+        const { data } = await supabase
+          .from('posts')
+          .select(selectQuery)
+          .in('id', popularConfig.post_ids)
+          .eq('status', 'published');
+        
+        popular = popularConfig.post_ids
+          .map((id: string) => (data as any)?.find((p: any) => p.id === id))
+          .filter((p: any) => p !== undefined);
+      } else {
+        // Fallback to popular posts
+        const { data } = await supabase
+          .from('posts')
+          .select(selectQuery)
+          .eq('status', 'published')
+          .eq('is_popular', true)
+          .order('published_at', { ascending: false })
+          .limit(10);
+        popular = (data as any) || [];
+      }
+
+      // Fetch category posts (not from config, just latest)
       const { data: crypto } = await supabase
         .from('posts')
         .select(selectQuery)
@@ -80,8 +128,8 @@ const Home = () => {
         .order('published_at', { ascending: false })
         .limit(4);
 
-      setHeroPosts((hero as any) || []);
-      setPopularPosts((popular as any) || []);
+      setHeroPosts(hero);
+      setPopularPosts(popular);
       setCryptoPosts((crypto as any) || []);
       setFinancePosts((finance as any) || []);
       setGamefiPosts((gamefi as any) || []);
