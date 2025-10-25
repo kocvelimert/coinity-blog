@@ -4,6 +4,7 @@ import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import PartnersCarousel from '../components/PartnersCarousel';
+import SEO from '../components/SEO';
 
 const Tag = () => {
   const { tag } = useParams<{ tag: string }>();
@@ -60,12 +61,19 @@ const Tag = () => {
     .join(' ');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Page Title */}
-      <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-          All posts with <span className="text-purple-600">#{tagDisplayName}</span>
-        </h1>
+    <>
+      <SEO 
+        title={`${tagDisplayName} - Articles | Coinity`}
+        description={`Explore articles tagged with "${tagDisplayName}" on Coinity. Latest crypto, Web3, and blockchain news.`}
+        keywords={`${tagDisplayName}, crypto news, blockchain, Web3, cryptocurrency`}
+        url={`https://coinity.com/tag/${tag}`}
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Page Title */}
+        <div className="mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+            All posts with <span className="text-purple-600">#{tagDisplayName}</span>
+          </h1>
         <p className="text-gray-600">
           {posts.length} {posts.length === 1 ? 'post' : 'posts'} found
         </p>
@@ -98,7 +106,8 @@ const Tag = () => {
       </section>
 
       <PartnersCarousel />
-    </div>
+      </div>
+    </>
   );
 };
 

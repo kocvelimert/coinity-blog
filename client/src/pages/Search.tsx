@@ -3,6 +3,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
+import SEO from '../components/SEO';
 
 const Search = () => {
   const [query, setQuery] = useState('');
@@ -52,9 +53,16 @@ const Search = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="max-w-3xl mx-auto mb-12">
-        <h1 className="text-4xl font-bold text-gray-900 mb-6 text-center">Search Articles</h1>
+    <>
+      <SEO 
+        title="Search Articles | Coinity"
+        description="Search for crypto, Web3, blockchain, GameFi, and technology articles. Find the latest news and insights on Coinity."
+        keywords="search crypto news, blockchain articles, Web3 search, cryptocurrency search"
+        url="https://coinity.com/search"
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-3xl mx-auto mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-6 text-center">Search Articles</h1>
 
         <div className="relative">
           <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -117,7 +125,8 @@ const Search = () => {
           </p>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 };
 

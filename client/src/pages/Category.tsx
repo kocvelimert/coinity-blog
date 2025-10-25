@@ -5,6 +5,7 @@ import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import CategoryHero from '../components/CategoryHero';
 import PartnersCarousel from '../components/PartnersCarousel';
+import SEO from '../components/SEO';
 
 const Category = () => {
   const { category } = useParams<{ category: string }>();
@@ -105,12 +106,47 @@ const Category = () => {
     categoryName = category?.charAt(0).toUpperCase() + category?.slice(1).toLowerCase();
   }
 
+  const getCategoryMeta = (cat: string) => {
+    const meta = {
+      Crypto: {
+        title: `Crypto News - ${cat} | Coinity`,
+        description: `Latest cryptocurrency news, Bitcoin updates, Ethereum insights, and blockchain technology. Stay informed about the crypto market trends and digital assets.`,
+        keywords: `crypto news, cryptocurrency, Bitcoin, Ethereum, blockchain, ${cat}`,
+      },
+      Finance: {
+        title: `Finance News - ${cat} | Coinity`,
+        description: `Expert financial insights, DeFi updates, investment strategies, and market analysis. Your source for finance and Web3 economy news.`,
+        keywords: `finance news, DeFi, investment, financial technology, ${cat}`,
+      },
+      GameFi: {
+        title: `GameFi News - ${cat} | Coinity`,
+        description: `Discover the latest in blockchain gaming, play-to-earn games, NFT gaming, and metaverse updates. Your GameFi news hub.`,
+        keywords: `GameFi, blockchain games, play-to-earn, NFT gaming, metaverse, ${cat}`,
+      },
+      Tech: {
+        title: `Tech News - ${cat} | Coinity`,
+        description: `Stay updated with Web3 technology, AI innovations, blockchain development, and cutting-edge tech trends shaping the digital future.`,
+        keywords: `technology news, Web3, AI, blockchain tech, innovation, ${cat}`,
+      },
+    };
+    return meta[cat as keyof typeof meta] || meta.Crypto;
+  };
+
+  const categoryMeta = categoryName ? getCategoryMeta(categoryName) : getCategoryMeta('Crypto');
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Category Hero with Carousel */}
-      {heroPosts.length > 0 && categoryName && (
-        <CategoryHero category={categoryName} posts={heroPosts} />
-      )}
+    <>
+      <SEO 
+        title={categoryMeta.title}
+        description={categoryMeta.description}
+        keywords={categoryMeta.keywords}
+        url={`https://coinity.com/category/${category}`}
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Category Hero with Carousel */}
+        {heroPosts.length > 0 && categoryName && (
+          <CategoryHero category={categoryName} posts={heroPosts} />
+        )}
 
       <AdSpace type="horizontal" className="mb-12" />
 
@@ -141,7 +177,8 @@ const Category = () => {
       </section>
 
       <PartnersCarousel />
-    </div>
+      </div>
+    </>
   );
 };
 

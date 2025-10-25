@@ -7,6 +7,7 @@ import Newsletter from '../components/Newsletter';
 import HeroSection from '../components/HeroSection';
 import PopularCarousel from '../components/PopularCarousel';
 import PartnersCarousel from '../components/PartnersCarousel';
+import SEO from '../components/SEO';
 
 const Home = () => {
   const [heroPosts, setHeroPosts] = useState<Post[]>([]);
@@ -162,9 +163,16 @@ const Home = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Hero Section with 8 posts */}
-      {heroPosts.length > 0 && <HeroSection posts={heroPosts} />}
+    <>
+      <SEO 
+        title="Coinity - Crypto, Web3 & Blockchain News"
+        description="Stay updated with the latest crypto, Web3, blockchain, GameFi, and DeFi news. Expert insights on cryptocurrency, finance, and technology trends."
+        keywords="crypto news, blockchain, Web3, cryptocurrency, DeFi, GameFi, Bitcoin, Ethereum, finance, technology"
+        url="https://coinity.com/"
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Hero Section with 8 posts */}
+        {heroPosts.length > 0 && <HeroSection posts={heroPosts} />}
 
       <AdSpace type="horizontal" className="mb-12" />
 
@@ -243,7 +251,8 @@ const Home = () => {
       <PartnersCarousel />
 
       <Newsletter />
-    </div>
+      </div>
+    </>
   );
 };
 

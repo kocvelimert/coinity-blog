@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import PartnersCarousel from '../components/PartnersCarousel';
 import BlockRenderer from '../components/BlockRenderer';
+import SEO from '../components/SEO';
 
 const PostDetail = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -97,11 +98,25 @@ const PostDetail = () => {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <Link
-        to="/"
-        className="inline-flex items-center text-gray-600 hover:text-purple-600 font-medium mb-6 transition-colors"
-      >
+    <>
+      <SEO 
+        title={`${post.title} | Coinity`}
+        description={post.excerpt || `Read about ${post.title} on Coinity - your source for crypto and Web3 news.`}
+        keywords={`${post.category}, ${post.tags?.join(', ')}, crypto news, blockchain`}
+        image={post.image_url || '/logo.png'}
+        url={`https://coinity.com/post/${post.slug}`}
+        type="article"
+        article={{
+          publishedTime: post.published_at,
+          author: post.editor?.name || 'Coinity',
+          tags: post.tags || [],
+        }}
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Link
+          to="/"
+          className="inline-flex items-center text-gray-600 hover:text-purple-600 font-medium mb-6 transition-colors"
+        >
         <ArrowLeft className="w-4 h-4 mr-2" />
         Back to Home
       </Link>
@@ -224,7 +239,8 @@ const PostDetail = () => {
       </div>
 
       <PartnersCarousel />
-    </div>
+      </div>
+    </>
   );
 };
 

@@ -1,0 +1,18 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://coinity.com/sitemap.xml
+
+# Disallow admin paths (if any)
+Disallow: /admin/
+Disallow: /api/
+
+# Allow important paths
+Allow: /category/
+Allow: /post/
+Allow: /tag/
+Allow: /search
+Allow: /about
+

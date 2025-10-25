@@ -8,6 +8,7 @@ import PostDetail from './pages/PostDetail';
 import Search from './pages/Search';
 import About from './pages/About';
 import Tag from './pages/Tag';
+import NotFound from './pages/NotFound';
 
 function App() {
   return (
@@ -23,6 +24,8 @@ function App() {
             <Route path="/post/:slug" element={<PostDetail />} />
             <Route path="/search" element={<Search />} />
             <Route path="/about" element={<About />} />
+            <Route path="/404" element={<NotFound />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         <Footer />

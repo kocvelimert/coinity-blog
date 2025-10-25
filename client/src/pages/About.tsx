@@ -1,5 +1,6 @@
 import { Target, Users, Zap, Globe } from 'lucide-react';
 import PartnersCarousel from '../components/PartnersCarousel';
+import SEO from '../components/SEO';
 
 const About = () => {
   const values = [
@@ -26,8 +27,15 @@ const About = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div className="max-w-4xl mx-auto">
+    <>
+      <SEO 
+        title="About Us | Coinity"
+        description="Learn about Coinity - your trusted source for crypto, Web3, and blockchain news. Our mission is to provide accurate, timely insights on cryptocurrency and technology."
+        keywords="about Coinity, crypto news site, blockchain journalism, Web3 media"
+        url="https://coinity.com/about"
+      />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="max-w-4xl mx-auto">
         <div className="text-center mb-16">
           <img src="/logo.png" alt="Coinity" className="h-16 w-auto mx-auto mb-6" />
           <h1 className="text-5xl font-bold text-gray-900 mb-6">About Coinity</h1>
@@ -128,7 +136,8 @@ const About = () => {
       </div>
 
       <PartnersCarousel />
-    </div>
+      </div>
+    </>
   );
 };
 
