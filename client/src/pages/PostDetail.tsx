@@ -5,6 +5,7 @@ import { supabase, Post } from '../lib/supabase';
 import PostCard from '../components/PostCard';
 import AdSpace from '../components/AdSpace';
 import PartnersCarousel from '../components/PartnersCarousel';
+import Newsletter from '../components/Newsletter';
 import BlockRenderer from '../components/BlockRenderer';
 import SEO from '../components/SEO';
 
@@ -104,7 +105,7 @@ const PostDetail = () => {
         description={post.excerpt || `Read about ${post.title} on Coinity - your source for crypto and Web3 news.`}
         keywords={`${post.category}, ${post.tags?.join(', ')}, crypto news, blockchain`}
         image={post.image_url || '/logo.png'}
-        url={`https://coinity.com/post/${post.slug}`}
+        url={`${import.meta.env.VITE_BASE_URL}/post/${post.slug}`}
         type="article"
         article={{
           publishedTime: post.published_at,
@@ -236,6 +237,10 @@ const PostDetail = () => {
             <AdSpace type="vertical" />
           </div>
         </aside>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Newsletter />
       </div>
 
       <PartnersCarousel />

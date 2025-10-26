@@ -1,5 +1,6 @@
 import { Target, Users, Zap, Globe } from 'lucide-react';
 import PartnersCarousel from '../components/PartnersCarousel';
+import Newsletter from '../components/Newsletter';
 import SEO from '../components/SEO';
 
 const About = () => {
@@ -32,7 +33,7 @@ const About = () => {
         title="About Us | Coinity"
         description="Learn about Coinity - your trusted source for crypto, Web3, and blockchain news. Our mission is to provide accurate, timely insights on cryptocurrency and technology."
         keywords="about Coinity, crypto news site, blockchain journalism, Web3 media"
-        url="https://coinity.com/about"
+        url={`${import.meta.env.VITE_BASE_URL}/about`}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="max-w-4xl mx-auto">
@@ -113,26 +114,10 @@ const About = () => {
           </div>
         </div>
 
-        <div className="text-center mt-16">
-          <h2 className="text-3xl font-bold text-gray-900 mb-4">Join Our Community</h2>
-          <p className="text-gray-600 mb-8">
-            Stay connected with Coinity and never miss an important update
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <a
-              href="#"
-              className="px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors"
-            >
-              Subscribe to Newsletter
-            </a>
-            <a
-              href="#"
-              className="px-6 py-3 bg-white text-purple-600 font-semibold rounded-lg border-2 border-purple-600 hover:bg-purple-50 transition-colors"
-            >
-              Follow on Twitter
-            </a>
-          </div>
-        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Newsletter />
       </div>
 
       <PartnersCarousel />

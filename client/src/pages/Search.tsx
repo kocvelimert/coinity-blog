@@ -58,7 +58,7 @@ const Search = () => {
         title="Search Articles | Coinity"
         description="Search for crypto, Web3, blockchain, GameFi, and technology articles. Find the latest news and insights on Coinity."
         keywords="search crypto news, blockchain articles, Web3 search, cryptocurrency search"
-        url="https://coinity.com/search"
+        url={`${import.meta.env.VITE_BASE_URL}/search`}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="max-w-3xl mx-auto mb-12">

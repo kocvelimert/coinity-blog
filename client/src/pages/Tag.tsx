@@ -66,7 +66,7 @@ const Tag = () => {
         title={`${tagDisplayName} - Articles | Coinity`}
         description={`Explore articles tagged with "${tagDisplayName}" on Coinity. Latest crypto, Web3, and blockchain news.`}
         keywords={`${tagDisplayName}, crypto news, blockchain, Web3, cryptocurrency`}
-        url={`https://coinity.com/tag/${tag}`}
+        url={`${import.meta.env.VITE_BASE_URL}/tag/${tag}`}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Title */}

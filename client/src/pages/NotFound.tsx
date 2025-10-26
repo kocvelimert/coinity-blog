@@ -58,7 +58,7 @@ const NotFound = () => {
       <SEO 
         title="404 - Page Not Found | Coinity"
         description="The page you're looking for doesn't exist. Search for crypto, Web3, and blockchain articles on Coinity."
-        url="https://coinity.com/404"
+        url={`${import.meta.env.VITE_BASE_URL}/404`}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-screen">
         {/* 404 Hero Section */}

@@ -140,7 +140,7 @@ const Category = () => {
         title={categoryMeta.title}
         description={categoryMeta.description}
         keywords={categoryMeta.keywords}
-        url={`https://coinity.com/category/${category}`}
+        url={`${import.meta.env.VITE_BASE_URL}/category/${category}`}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Category Hero with Carousel */}

@@ -165,6 +165,17 @@ const PostEditor = () => {
     setSaving(true);
 
     try {
+      // Get current post status (for edit mode) to detect draft -> published change
+      let previousStatus = 'draft';
+      if (isEditMode && id) {
+        const { data: currentPost } = await supabase
+          .from('posts')
+          .select('status')
+          .eq('id', id)
+          .single();
+        previousStatus = currentPost?.status || 'draft';
+      }
+
       const postData = {
         title,
         slug,
@@ -178,6 +189,8 @@ const PostEditor = () => {
         updated_at: new Date().toISOString(),
       };
 
+      let savedPostId = id;
+
       if (isEditMode) {
         const { error } = await supabase
           .from('posts')
@@ -186,16 +199,35 @@ const PostEditor = () => {
 
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('posts').insert({
+        const { data: newPost, error } = await supabase.from('posts').insert({
           ...postData,
           created_at: new Date().toISOString(),
           published_at: new Date().toISOString(),
-        });
+        }).select('id').single();
 
         if (error) throw error;
+        savedPostId = newPost?.id;
       }
 
-      alert(`Post ${isEditMode ? 'updated' : 'created'} successfully!`);
+      // Check if we should send newsletter
+      const shouldSendNewsletter = 
+        status === 'published' && 
+        (!isEditMode || previousStatus === 'draft');
+
+      if (shouldSendNewsletter && savedPostId) {
+        // Send newsletter in background (don't wait for it)
+        supabase.functions.invoke('send-newsletter', {
+          body: { post_id: savedPostId },
+        }).then(({ data, error }) => {
+          if (error) {
+            console.error('Newsletter sending failed:', error);
+          } else {
+            console.log(`Newsletter sent to ${data?.sent || 0} subscribers`);
+          }
+        });
+      }
+
+      alert(`Post ${isEditMode ? 'updated' : 'created'} successfully!${shouldSendNewsletter ? ' Newsletter is being sent to subscribers.' : ''}`);
       navigate('/dashboard/posts');
     } catch (error: any) {
       console.error('Error saving post:', error);
@@ -368,6 +400,13 @@ const PostEditor = () => {
                   </>
                 )}
               </button>
+
+              {/* Newsletter Info */}
+              {status === 'published' && (
+                <p className="text-xs text-gray-600 mt-3 text-center">
+                  📧 Newsletter will be sent automatically when you save
+                </p>
+              )}
             </div>
 
             {/* Thumbnail */}

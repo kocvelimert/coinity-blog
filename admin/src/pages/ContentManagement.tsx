@@ -255,6 +255,7 @@ const ContentManagement = () => {
                       <button
                         onClick={async (e) => {
                           e.preventDefault();
+                          const previousStatus = post.status;
                           const newStatus = post.status === 'published' ? 'draft' : 'published';
                           try {
                             const { error } = await supabase
@@ -267,6 +268,19 @@ const ContentManagement = () => {
                             setPosts(posts.map(p => 
                               p.id === post.id ? { ...p, status: newStatus } : p
                             ));
+
+                            // Send newsletter if changing from draft to published
+                            if (previousStatus === 'draft' && newStatus === 'published') {
+                              supabase.functions.invoke('send-newsletter', {
+                                body: { post_id: post.id },
+                              }).then(({ data, error }) => {
+                                if (error) {
+                                  console.error('Newsletter sending failed:', error);
+                                } else {
+                                  console.log(`Newsletter sent to ${data?.sent || 0} subscribers`);
+                                }
+                              });
+                            }
                           } catch (error) {
                             console.error('Error updating status:', error);
                             alert('Failed to update status');

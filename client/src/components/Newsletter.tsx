@@ -1,16 +1,48 @@
 import { useState } from 'react';
-import { Mail } from 'lucide-react';
+import { Mail, Loader2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 const Newsletter = () => {
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
+    
+    if (!email || !email.includes('@')) {
+      setStatus('error');
+      setErrorMessage('Please enter a valid email address');
+      setTimeout(() => {
+        setStatus('idle');
+        setErrorMessage('');
+      }, 3000);
+      return;
+    }
+
+    setStatus('loading');
+    
+    try {
+      // Call the subscribe-newsletter edge function
+      const { data, error } = await supabase.functions.invoke('subscribe-newsletter', {
+        body: { email },
+      });
+
+      if (error) {
+        throw error;
+      }
+
       setStatus('success');
       setEmail('');
-      setTimeout(() => setStatus('idle'), 3000);
+      setTimeout(() => setStatus('idle'), 5000);
+    } catch (error) {
+      console.error('Subscription error:', error);
+      setStatus('error');
+      setErrorMessage('Failed to subscribe. Please try again.');
+      setTimeout(() => {
+        setStatus('idle');
+        setErrorMessage('');
+      }, 5000);
     }
   };
 
@@ -41,19 +73,34 @@ const Newsletter = () => {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
-              className="flex-1 px-5 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all"
+              disabled={status === 'loading'}
+              className="flex-1 px-5 py-3 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             />
             <button
               type="submit"
-              className="px-8 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold rounded-lg hover:from-orange-600 hover:to-orange-700 transition-all transform hover:scale-105 shadow-lg"
+              disabled={status === 'loading'}
+              className="px-8 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold rounded-lg hover:from-orange-600 hover:to-orange-700 transition-all transform hover:scale-105 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2"
             >
-              Subscribe
+              {status === 'loading' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Subscribing...</span>
+                </>
+              ) : (
+                'Subscribe'
+              )}
             </button>
           </form>
 
           {status === 'success' && (
             <p className="text-green-400 mt-4 text-sm font-medium">
-              Thank you for subscribing!
+              🎉 Thank you for subscribing! You'll receive our latest articles in your inbox.
+            </p>
+          )}
+          
+          {status === 'error' && errorMessage && (
+            <p className="text-red-400 mt-4 text-sm font-medium">
+              ⚠️ {errorMessage}
             </p>
           )}
         </div>

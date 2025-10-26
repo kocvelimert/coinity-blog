@@ -168,7 +168,7 @@ const Home = () => {
         title="Coinity - Crypto, Web3 & Blockchain News"
         description="Stay updated with the latest crypto, Web3, blockchain, GameFi, and DeFi news. Expert insights on cryptocurrency, finance, and technology trends."
         keywords="crypto news, blockchain, Web3, cryptocurrency, DeFi, GameFi, Bitcoin, Ethereum, finance, technology"
-        url="https://coinity.com/"
+        url={import.meta.env.VITE_BASE_URL}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero Section with 8 posts */}

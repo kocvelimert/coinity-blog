@@ -9,6 +9,7 @@ import PostDetail from './pages/PostDetail';
 import Search from './pages/Search';
 import About from './pages/About';
 import Tag from './pages/Tag';
+import Unsubscribe from './pages/Unsubscribe';
 import NotFound from './pages/NotFound';
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
             <Route path="/post/:slug" element={<PostDetail />} />
             <Route path="/search" element={<Search />} />
             <Route path="/about" element={<About />} />
+            <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

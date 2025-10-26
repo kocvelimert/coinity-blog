@@ -14,12 +14,14 @@ interface SEOProps {
   };
 }
 
+const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:5173';
+
 const SEO = ({
   title = 'Coinity - Crypto, Web3 & Blockchain News',
   description = 'Stay updated with the latest crypto, Web3, blockchain, GameFi, and DeFi news. Expert insights on cryptocurrency, finance, and technology trends.',
   keywords = 'crypto news, blockchain, Web3, cryptocurrency, DeFi, GameFi, Bitcoin, Ethereum, finance, technology',
   image = '/logo.png',
-  url = 'https://coinity.com/',
+  url = BASE_URL,
   type = 'website',
   article,
 }: SEOProps) => {
