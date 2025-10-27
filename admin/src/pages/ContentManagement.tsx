@@ -6,7 +6,6 @@ import {
   Search,
   Edit,
   Trash2,
-  Filter,
   ArrowUpDown,
 } from 'lucide-react';
 
@@ -273,11 +272,9 @@ const ContentManagement = () => {
                             if (previousStatus === 'draft' && newStatus === 'published') {
                               supabase.functions.invoke('send-newsletter', {
                                 body: { post_id: post.id },
-                              }).then(({ data, error }) => {
+                              }).then(({ error }) => {
                                 if (error) {
                                   console.error('Newsletter sending failed:', error);
-                                } else {
-                                  console.log(`Newsletter sent to ${data?.sent || 0} subscribers`);
                                 }
                               });
                             }

@@ -1,4 +1,3 @@
-import { Target, Users, Zap, Globe } from 'lucide-react';
 import PartnersCarousel from '../components/PartnersCarousel';
 import Newsletter from '../components/Newsletter';
 import SEO from '../components/SEO';

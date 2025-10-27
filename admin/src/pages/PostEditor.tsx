@@ -218,11 +218,9 @@ const PostEditor = () => {
         // Send newsletter in background (don't wait for it)
         supabase.functions.invoke('send-newsletter', {
           body: { post_id: savedPostId },
-        }).then(({ data, error }) => {
+        }).then(({ error }) => {
           if (error) {
             console.error('Newsletter sending failed:', error);
-          } else {
-            console.log(`Newsletter sent to ${data?.sent || 0} subscribers`);
           }
         });
       }
