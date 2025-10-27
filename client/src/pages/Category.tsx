@@ -12,15 +12,26 @@ const Category = () => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [heroPosts, setHeroPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Valid categories
+  const validCategories = ['crypto', 'finance', 'gamefi', 'tech'];
 
   useEffect(() => {
-    fetchCategoryPosts();
+    // Validate category before fetching
+    if (category && validCategories.includes(category.toLowerCase())) {
+      fetchCategoryPosts();
+    } else {
+      setError('Invalid category');
+      setLoading(false);
+    }
   }, [category]);
 
   const fetchCategoryPosts = async () => {
     if (!category) return;
 
     setLoading(true);
+    setError(null);
     try {
       // Handle GameFi special case, otherwise capitalize first letter
       let categoryName;
@@ -85,6 +96,7 @@ const Category = () => {
       setPosts((allPosts as any) || []);
     } catch (error) {
       console.error('Error fetching category posts:', error);
+      setError('Failed to load posts. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -94,6 +106,49 @@ const Category = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+      </div>
+    );
+  }
+
+  // Handle invalid category
+  if (error === 'Invalid category') {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">Category Not Found</h1>
+          <p className="text-gray-600 mb-8">
+            The category "{category}" doesn't exist. Please choose from our available categories.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            {validCategories.map((cat) => (
+              <a
+                key={cat}
+                href={`/category/${cat}`}
+                className="px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors capitalize"
+              >
+                {cat === 'gamefi' ? 'GameFi' : cat}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle fetch error
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">Oops! Something went wrong</h1>
+          <p className="text-gray-600 mb-8">{error}</p>
+          <button
+            onClick={() => fetchCategoryPosts()}
+            className="px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
       </div>
     );
   }
