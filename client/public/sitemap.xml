@@ -44,6 +44,16 @@
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://coinity.com/privacy-policy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://coinity.com/terms-conditions</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
 
   <!-- Note: Individual post URLs should be dynamically generated from your database -->
   <!-- This is a template - implement dynamic sitemap generation on your server for all posts -->
