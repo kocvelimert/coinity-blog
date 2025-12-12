@@ -38,8 +38,28 @@ const AdManagement = () => {
 
       if (adsResult.error) throw adsResult.error;
       if (partnersResult.error) throw partnersResult.error;
-
-      setAds(adsResult.data || []);
+      let adsData = adsResult.data || [];
+      const requiredSlots = ['primary_horizontal', 'secondary_horizontal', 'vertical'];
+      const missingSlots = requiredSlots.filter(
+        slot => !adsData.find(ad => ad.slot_type === slot)
+      );
+      if (missingSlots.length > 0) {
+        // Create missing ad slots
+        const newSlots = missingSlots.map(slotType => ({
+          slot_type: slotType,
+          name: AD_DIMENSIONS[slotType].label,
+          is_active: false,
+          image_url: '',
+          link_url: '',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }));
+        await supabase.from('ad_spaces').insert(newSlots);
+        // Re-fetch
+        const { data: requery } = await supabase.from('ad_spaces').select('*').order('slot_type', { ascending: true });
+        adsData = requery || adsData;
+      }
+      setAds(adsData);
       setPartners(partnersResult.data || []);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -142,7 +162,10 @@ const AdManagement = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {ads.map((ad) => {
+          {['primary_horizontal', 'secondary_horizontal', 'vertical'].map((type) => {
+            const ad = ads.find((a) => a.slot_type === type) || {
+              id: undefined, slot_type: type, name: AD_DIMENSIONS[type].label, image_url: '', link_url: '', is_active: false
+            };
             const dimensions = AD_DIMENSIONS[ad.slot_type];
             return (
               <div
