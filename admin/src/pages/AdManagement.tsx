@@ -364,11 +364,45 @@ const AdModal = ({
     link_url: ad.link_url || '',
     is_active: ad.is_active ?? true,
   });
-
+  const [error, setError] = useState<string | null>(null);
   const dimensions = AD_DIMENSIONS[ad.slot_type];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Helper for loading preview and validation
+  async function validateImageDimensions(url: string) {
+    return new Promise<{width:number;height:number}>((resolve, reject) => {
+      const img = new window.Image();
+      img.onload = () => resolve({width: img.width, height: img.height});
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    if(!formData.name.trim()) { setError('Ad name required.'); return; }
+    if(!formData.image_url) { setError('Ad image required.'); return; }
+    // Validate dimensions
+    try {
+      const { width, height } = await validateImageDimensions(formData.image_url);
+      if (ad.slot_type === 'vertical' && (width !== 300 || height !== 600)) {
+        setError('Vertical ad image must be 300×600 pixels');
+        return;
+      }
+      if ((ad.slot_type === 'primary_horizontal' || ad.slot_type === 'secondary_horizontal') && (width !== 728 || height !== 90)) {
+        setError('Horizontal ad image must be 728×90 pixels');
+        return;
+      }
+    } catch (imgError) {
+      setError('Cannot load or validate image—please try re-uploading.');
+      return;
+    }
+    // Validate brand site URL
+    if(formData.link_url && !/^https?:\/\//.test(formData.link_url)) {
+      setError('Link URL must start with http:// or https://');
+      return;
+    }
+    // All good—call onSave
     onSave(formData);
   };
 
@@ -429,11 +463,9 @@ const AdModal = ({
               value={formData.link_url}
               onChange={(e) => setFormData({ ...formData, link_url: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
-              placeholder="https://example.com"
+              placeholder="https://brand-website.com"
             />
-            <p className="text-xs text-gray-500 mt-1">
-              Where users will be redirected when clicking the ad
-            </p>
+            <p className="text-xs text-gray-500 mt-1">Enter the brand's website (ad will open this in a new tab)</p>
           </div>
 
           <div className="flex items-center">
@@ -448,6 +480,10 @@ const AdModal = ({
               Active (display this ad on the website)
             </label>
           </div>
+
+          {error && (
+            <div className="text-red-600 font-medium text-sm pb-2">{error}</div>
+          )}
 
           <div className="flex gap-3 pt-4">
             <button
